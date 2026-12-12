@@ -84,3 +84,13 @@ Reguli de tăiere: ideile aprobate se taie înaintea change-urilor originale, î
 
 Taie în ordinea: `add-simulation-replay` → `add-staff-app` (rămân contoarele din dashboard) → secțiunile vizuale opționale din `modernize-participant-ux` (marcate „opțional”) → SSE (rămâne polling).
 **Nu tăia niciodată**: bucla prognoză → recomandare → aprobare → notificare, fallback-ul offline și onestitatea cifrelor.
+
+## Stare la 2026-12-13 (oprit din lipsă de usage; ultimul commit pe `upgrade/v2`)
+INTEGRAT: harden, SQLite (core, neconectat), SSE server+client, design-system, ops-engine, view-uri participant + hartă vectorială, QA baza, **staff backend** (`/api/staff/*`, 91 teste pytest).
+NEINTEGRAT (lucru parțial, oprit; rămâne pe ramuri/worktree-uri locale în `.claude/worktrees/`):
+- `feat/participant-containers` — nimic util (nepornit); App.tsx încă pe UI-ul vechi → e2e „căutarea pe hartă” (mobil) rămâne roșu.
+- `feat/sqlite-wiring` — modificări necomitate (STORAGE=sqlite, seed zone nou, export); de reluat.
+- `feat/dashboard-core` — doar început (servirea /admin); de reluat.
+- `staff-app` frontend (`Frontend/staff.html`, `src/staff/`) — nefăcut.
+NEÎNCEPUT: Valul 2b (ble, groups, queue), Valul 3 (pwa, replay, push, i18n, badge, demo, e2e complet), Valul 4.
+Reluare: `/orchestrate continuă`, subagenți doar `model: haiku`.
