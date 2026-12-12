@@ -4,7 +4,7 @@ from services import llm
 
 def test_public_tools_cannot_change_admin_state(store):
     tools = llm.build_tools(store)
-    assert {t.__name__ for t in tools} == {"get_live_zones", "search_lineup", "get_active_incidents", "report_lost_or_emergency"}
+    assert {t.__name__ for t in tools} == {"get_live_zones", "search_lineup", "get_active_incidents", "report_lost_or_emergency", "recommend_zone"}
     zones_before, lineup_before = store.list_zones(), store.list_lineup()
     pub_before = store.list_incidents()
     by = {t.__name__: t for t in tools}

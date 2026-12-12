@@ -78,19 +78,11 @@ def test_rate_limit_chat(client):
     assert r.json()["error"]["code"] == "rate_limited" and "retry-after" in r.headers
 
 
-def test_rate_limit_help_style_route_and_allocate(store):
-    from fastapi import Depends
-    from app.ratelimit import rate_limit
-    app = create_app(make_settings(), store=store)
-    recorded = []
-
-    @app.post("/api/help", dependencies=[Depends(rate_limit("help"))])
-    def help_(): recorded.append(1); return {"ok": True}
-
-    c = TestClient(app)
-    codes = [c.post("/api/help").status_code for _ in range(6)]
-    assert codes == [200] * 5 + [429] and len(recorded) == 5
-    assert app.state.limiter.limits["allocate"] == 60
+def test_rate_limit_help_and_allocate(client, store):
+    codes = [client.post("/api/help", json={"zone_id": "main_stage", "kind": "other"}).status_code for _ in range(6)]
+    assert codes == [200] * 5 + [429]
+    assert client.app.state.limiter.limits["allocate"] == 60
+    assert client.post("/api/allocate", json={"need": "food"}).status_code == 200
 
 
 def test_chat_fallback_without_key(client):
