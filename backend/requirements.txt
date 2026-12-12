@@ -2,3 +2,7 @@ fastapi
 uvicorn
 google-genai
 python-dotenv
+pydantic-settings
+sqlmodel
+pytest
+httpx
