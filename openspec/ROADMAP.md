@@ -50,7 +50,15 @@ Reguli de tăiere: ideile aprobate se taie înaintea change-urilor originale, î
 
 ## Progres
 - Valul 0: gata (2026-12-13). Bază = `main` din zip, fără `imbunatatiri-ops`. Vezi `BASELINE.md`.
-- Valul 1: în lucru (4 pachete paralele).
+- Valul 1: GATA și integrat (harden, SQLite 1–3, design-system, Playwright baza). Porți: pytest 38 verde, tsc/build/lint verzi (≈128 kB gzip total), e2e 10/10.
+- Valul 2 în lucru: add-ops-engine (backend), add-realtime-sse server (INTEGRAT), client realtime + speech, view-uri participant + hartă vectorială.
+- De preluat în pachetele următoare:
+  - [ ] toast-urile (`role=alert`) acoperă butoanele pe mobil (de evitat în noul UI; test e2e fără `dismissToasts`)
+  - [ ] desktop: navigarea veche nu are „Hartă” (noul AppShell trebuie să aibă 4 tab-uri pe orice lățime)
+  - [ ] `data-testid` pe toast-uri și sloturi; testul saturate-main să nu depindă de titlul exact
+  - [ ] SQLite-4: `latest_event_id()` în store (bus-ul SSE citește acum tot istoricul la pornire)
+  - [ ] SSE: heartbeat ca eveniment numit (detectare conexiune moartă)
+  - [ ] LazyMotion: chunk-ul de 40 kB se încarcă și înainte de folosire (ok cât timp UI-ul nou îl folosește)
 
 ## Valul 3: Reziliență, demo, calitate (paralel, 4 pachete) · ~2 h
 
