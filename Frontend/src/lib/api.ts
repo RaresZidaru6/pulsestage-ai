@@ -8,49 +8,12 @@ import type {
   ZoneName,
 } from '../data/mockFestival';
 import { FESTIVAL_ZONES } from '../data/mockFestival';
+import type { Artist, ChatResponse, StateResponse, Zone } from './api/types';
+
+export type * from './api/types';
 
 // Gol = cale relativă: în dev trece prin proxy-ul Vite (/api -> :8001), merge și de pe telefon.
 export const API_BASE: string = import.meta.env.VITE_API_URL ?? '';
-
-/* ---------- Tipuri backend (FastAPI) ---------- */
-interface ApiZone {
-  id: string;
-  name: string;
-  capacity_percent: number;
-  wait_time_minutes?: number;
-  status?: 'open' | 'crowded' | 'closed';
-}
-interface ApiArtist {
-  id: string | number;
-  name: string;
-  stage_id: string;
-  genre: string;
-  start_time: string;
-  end_time: string;
-  status?: 'on_time' | 'delayed_15m' | 'delayed_30m' | 'cancelled';
-  delay_minutes?: number;
-  is_headliner?: boolean;
-}
-interface ApiIncident {
-  id: string | number;
-  severity?: 'info' | 'warning' | 'critical';
-  title: string;
-  description?: string;
-  affected_zone_id?: string | null;
-  timestamp?: string;
-  resolved?: boolean;
-}
-interface ApiState {
-  zones: ApiZone[];
-  lineup: ApiArtist[];
-  incidents: ApiIncident[];
-}
-interface ApiChat {
-  reply: string;
-  highlight_zone?: string | null;
-  cards?: { title: string; subtitle: string; badge?: string | null; zone?: string | null }[];
-  alert_level?: string;
-}
 
 /* ---------- Tipuri folosite de UI ---------- */
 export interface LineupSlot extends ArtistSlot {
@@ -100,7 +63,7 @@ const inferZone = (text: string): ZoneName | undefined => {
 const crowdOf = (pct: number, status?: string): CrowdLevel =>
   pct >= 70 || status === 'crowded' ? 'high' : pct >= 40 ? 'moderate' : 'low';
 
-function mapZone(z: ApiZone): FestivalZone | null {
+function mapZone(z: Zone): FestivalZone | null {
   const name = ID_TO_NAME[z.id];
   const base = FESTIVAL_ZONES.find((f) => f.name === name);
   if (!name || !base) return null;
@@ -127,7 +90,7 @@ const shift = (t: string, delta: number): string => {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 };
 
-function mapArtist(a: ApiArtist): LineupSlot {
+function mapArtist(a: Artist): LineupSlot {
   const status = a.status ?? 'on_time';
   const delay = status === 'cancelled' ? 0 : a.delay_minutes ?? 0;
   return {
@@ -148,10 +111,19 @@ const levelOf = (v?: string): AlertLevel =>
   v === 'critical' ? 'critical' : v === 'warning' ? 'warning' : 'normal';
 
 /* ---------- Apeluri ---------- */
-export async function fetchState(): Promise<LiveState> {
-  const res = await fetch(`${API_BASE}/api/state`, { signal: AbortSignal.timeout(4000) });
+export interface FetchStateOptions {
+  audience?: 'public' | 'admin';
+  token?: string;
+}
+
+export async function fetchState(opts: FetchStateOptions = {}): Promise<LiveState> {
+  const admin = opts.audience === 'admin';
+  const res = await fetch(`${API_BASE}${admin ? '/api/admin/state' : '/api/state'}`, {
+    headers: admin && opts.token ? { Authorization: `Bearer ${opts.token}` } : undefined,
+    signal: AbortSignal.timeout(4000),
+  });
   if (!res.ok) throw new Error(`state ${res.status}`);
-  const d = (await res.json()) as ApiState;
+  const d = (await res.json()) as StateResponse;
   return {
     zones: (d.zones ?? []).map(mapZone).filter((z): z is FestivalZone => z !== null),
     lineup: (d.lineup ?? []).map(mapArtist),
@@ -175,7 +147,7 @@ export async function sendChat(message: string, location: ZoneName): Promise<Cha
     signal: AbortSignal.timeout(25000),
   });
   if (!res.ok) throw new Error(`chat ${res.status}`);
-  const d = (await res.json()) as ApiChat;
+  const d = (await res.json()) as ChatResponse;
   const cards: ConciergeCard[] = (d.cards ?? []).map((c) => ({
     title: c.title,
     subtitle: c.subtitle,

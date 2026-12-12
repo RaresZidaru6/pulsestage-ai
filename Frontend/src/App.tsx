@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AlertLevel, ChatMessage, ChatResponsePayload, FestivalZone, ZoneName } from './data/mockFestival';
 import { FESTIVAL_ZONES, LINEUP_SLOTS, QUICK_PROMPTS, getMockConciergeReply } from './data/mockFestival';
 import type { LineupSlot, LiveIncident } from './lib/api';
-import { fetchState, sendChat } from './lib/api';
+import { sendChat } from './lib/api';
+import type { StreamEvent } from './lib/api/types';
+import type { ConnectionState } from './lib/realtime';
+import { useLiveState } from './hooks/useLiveState';
+import { ToastStack, useToast } from './ui';
 import FestivalMap from './components/FestivalMap';
 
 type View = 'chat' | 'map' | 'lineup';
@@ -45,17 +49,27 @@ const FALLBACK_LINEUP: LineupSlot[] = LINEUP_SLOTS.map((s) => ({
   isHeadliner: false,
 }));
 
-export default function App() {
+const vibrateCritical = (): void => {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate([200, 100, 200]);
+};
+
+const CONNECTION_LABEL = (c: ConnectionState, lastUpdated: number | null, now: number): string => {
+  if (c === 'live') return 'Live';
+  if (c === 'polling') return 'Live (polling)';
+  if (c === 'reconnecting') return 'Reconectare…';
+  if (lastUpdated === null) return 'Offline · date locale';
+  const m = Math.max(0, Math.floor((now - lastUpdated) / 60000));
+  return m < 1 ? 'Offline · acum <1 min' : `Offline · acum ${m} min`;
+};
+
+function AppInner() {
+  const toast = useToast();
   const [view, setView] = useState<View>('chat');
   const [userLocation, setUserLocation] = useState<ZoneName>('Bar Central');
   const [selected, setSelected] = useState<ZoneName | null>(null);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
-  const [zones, setZones] = useState<FestivalZone[]>(FESTIVAL_ZONES);
-  const [lineup, setLineup] = useState<LineupSlot[]>(FALLBACK_LINEUP);
-  const [incidents, setIncidents] = useState<LiveIncident[]>([]);
-  const [online, setOnline] = useState(false);
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -68,28 +82,33 @@ export default function App() {
   ]);
   const endRef = useRef<HTMLDivElement | null>(null);
 
-  // Date live: încărcare inițială + actualizare la 3,5 secunde
+  // Date live: stare initială + SSE (cu polling ca rezervă); toast + vibrație la incident critic
+  const onLiveEvent = useCallback(
+    (e: StreamEvent) => {
+      if (e.type !== 'incident.published' || e.data.severity !== 'critical') return;
+      vibrateCritical();
+      const title = typeof e.data.title === 'string' ? e.data.title : 'Alertă critică';
+      const description = typeof e.data.description === 'string' ? e.data.description : undefined;
+      toast.push({ title, description, tone: 'critical' });
+    },
+    [toast],
+  );
+  const live = useLiveState({ audience: 'public', onEvent: onLiveEvent });
+  const zones: FestivalZone[] = live.state && live.state.zones.length > 0 ? live.state.zones : FESTIVAL_ZONES;
+  const lineup: LineupSlot[] = live.state?.lineup ?? FALLBACK_LINEUP;
+  const incidents: LiveIncident[] = live.state?.incidents ?? [];
+  const online = live.connection === 'live' || live.connection === 'polling';
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    let alive = true;
-    const tick = async () => {
-      try {
-        const s = await fetchState();
-        if (!alive) return;
-        if (s.zones.length > 0) setZones(s.zones);
-        setLineup(s.lineup);
-        setIncidents(s.incidents);
-        setOnline(true);
-      } catch {
-        if (alive) setOnline(false);
-      }
-    };
-    void tick();
-    const id = window.setInterval(() => void tick(), 3500);
+    if (live.connection !== 'offline') return;
+    const tick = () => setNow(Date.now());
+    const first = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 15000);
     return () => {
-      alive = false;
+      window.clearTimeout(first);
       window.clearInterval(id);
     };
-  }, []);
+  }, [live.connection]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -169,7 +188,7 @@ export default function App() {
             <h1>PulseStage</h1>
             <p>
               <span className={`dot ${online ? 'on' : ''}`} />
-              {online ? 'Live' : 'Offline · date locale'}
+              {CONNECTION_LABEL(live.connection, live.lastUpdated, now)}
             </p>
           </div>
         </div>
@@ -361,5 +380,13 @@ export default function App() {
         </button>
       </nav>
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ToastStack>
+      <AppInner />
+    </ToastStack>
   );
 }
