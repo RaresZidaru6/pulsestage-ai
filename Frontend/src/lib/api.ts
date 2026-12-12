@@ -9,7 +9,8 @@ import type {
 } from '../data/mockFestival';
 import { FESTIVAL_ZONES } from '../data/mockFestival';
 
-export const API_BASE: string = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8001';
+// Gol = cale relativă: în dev trece prin proxy-ul Vite (/api -> :8001), merge și de pe telefon.
+export const API_BASE: string = import.meta.env.VITE_API_URL ?? '';
 
 /* ---------- Tipuri backend (FastAPI) ---------- */
 interface ApiZone {

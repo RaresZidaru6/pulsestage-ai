@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Any, Literal
@@ -7,11 +8,15 @@ from typing import Any, Literal
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
 load_dotenv()
+log = logging.getLogger("pulsestage")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
@@ -365,10 +370,13 @@ app = FastAPI(title="PulseStage AI Backend")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+app.mount("/vendor", StaticFiles(directory=BASE_DIR / "vendor"), name="vendor")
 
 
 class ChatRequest(BaseModel):
@@ -599,8 +607,14 @@ def admin_add_incident(payload: IncidentCreatePayload) -> dict[str, Any]:
 
 @app.post("/api/admin/simulator/tick")
 def admin_simulator_tick(payload: SimulatorTickPayload) -> dict[str, Any]:
-    if isinstance(payload.zones, list):
-        STATE["zones"] = payload.zones
+    # Actualizăm DOAR ocuparea, zonă cu zonă; păstrăm amenities, capacitate, coordonate etc.
+    updates = {z["id"]: z for z in (payload.zones or []) if isinstance(z, dict) and "id" in z}
+    for idx, z in enumerate(STATE["zones"]):
+        u = updates.get(z.get("id"))
+        if not u or z.get("status") == "closed":
+            continue
+        cap = u.get("capacity_percent", z.get("capacity_percent", 0))
+        STATE["zones"][idx] = {**z, **_compute_zone_metrics(z, cap)}
     return {"ok": True, "zones": STATE["zones"]}
 
 
@@ -611,13 +625,55 @@ def admin_reset() -> dict[str, Any]:
     return {"ok": True, "state": STATE}
 
 
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    return {"ok": True, "llm_configured": bool(os.getenv("GEMINI_API_KEY")), "model": GEMINI_MODEL}
+
+
+@app.get("/admin", include_in_schema=False)
+def admin_panel() -> FileResponse:
+    return FileResponse(BASE_DIR / "admin_panel.html")
+
+
+def _fallback_reply(req: ChatRequest) -> ChatResponse:
+    """Raspuns determinist din STATE, folosit cand LLM-ul sau reteaua nu raspund."""
+    open_zones = [z for z in STATE["zones"] if z.get("status") != "closed" and z.get("type") != "service"]
+    calm = sorted(open_zones, key=lambda z: z.get("capacity_percent", 100))[:2]
+    active = [i for i in STATE["incidents"] if not i.get("resolved", False)]
+    critical = [i for i in active if i.get("severity") == "critical"]
+    delayed = [a for a in STATE["lineup"] if a.get("status") in ("delayed_15m", "delayed_30m", "cancelled")]
+
+    parts = ["Asistentul AI e momentan indisponibil, iti dau situatia live."]
+    if critical:
+        parts.append(f"ATENTIE: {critical[0]['title']}.")
+    if calm:
+        parts.append("Zone mai linistite acum: " + ", ".join(f"{z['name']} ({z['capacity_percent']}%)" for z in calm) + ".")
+    cards = [
+        CardItem(title=z["name"], subtitle=f"Ocupare {z['capacity_percent']}% • asteptare ~{z.get('wait_time_minutes', 0)} min", badge="Recomandat")
+        for z in calm
+    ] + [
+        CardItem(title=a["name"], subtitle=f"{a.get('stage_name', a['stage_id'])} • {a['start_time']}", badge="Anulat" if a["status"] == "cancelled" else f"+{a.get('delay_minutes', 0)} min")
+        for a in delayed[:2]
+    ]
+    level: Literal["normal", "warning", "critical"] = "critical" if critical else ("warning" if delayed or any(i.get("severity") == "warning" for i in active) else "normal")
+    return ChatResponse(reply=" ".join(parts), highlight_zone=calm[0]["id"] if calm else None, cards=cards, alert_level=level)
+
+
 @app.post("/api/chat", response_model=ChatResponse)
 def chat(req: ChatRequest) -> ChatResponse:
+    try:
+        return _chat_llm(req)
+    except Exception as exc:  # cheie lipsa, model invalid, retea cazuta, raspuns invalid
+        log.warning("LLM indisponibil, folosesc fallback: %s", exc)
+        return _fallback_reply(req)
+
+
+def _chat_llm(req: ChatRequest) -> ChatResponse:
     client = _get_client()
     prompt = f"Locatia utilizatorului: {req.user_location}\nMesaj: {req.message}"
 
     response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
+        model=GEMINI_MODEL,
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=SYSTEM_INSTRUCTION,

@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PulseStage AI — Organizer Command Center</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Librării locale (vendor/) ca panoul să meargă și fără internet la demo -->
+  <script src="vendor/tailwind.browser.js"></script>
+  <script src="vendor/react.production.min.js"></script>
+  <script src="vendor/react-dom.production.min.js"></script>
+  <script src="vendor/babel.min.js"></script>
   <style>
     body { background-color: #09090b; color: #f4f4f5; font-family: 'Inter', system-ui, sans-serif; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -22,7 +23,9 @@
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
-    const API_BASE = "http://localhost:8000/api/admin";
+    // Servit de FastAPI la /admin -> same-origin. Deschis ca fișier -> backend local :8001.
+    const API_ROOT = location.protocol.startsWith("http") ? "" : "http://localhost:8001";
+    const API_BASE = `${API_ROOT}/api/admin`;
 
     // --- INITIAL DATA STATE (MATCHING JSON FILES) ---
     const INITIAL_ZONES = [
@@ -74,6 +77,26 @@
       const [incTitle, setIncTitle] = useState("");
       const [incDesc, setIncDesc] = useState("");
 
+      // --- SURSA DE ADEVĂR: backend-ul. Citim starea la pornire și la fiecare 3s. ---
+      const refreshFromBackend = async () => {
+        try {
+          const res = await fetch(`${API_ROOT}/api/state`, { signal: AbortSignal.timeout(2000) });
+          if (!res.ok) throw new Error(String(res.status));
+          const d = await res.json();
+          setZones(d.zones); setLineup(d.lineup); setIncidents(d.incidents);
+          setBackendOnline(true);
+        } catch {
+          setBackendOnline(false);
+        }
+      };
+      useEffect(() => {
+        refreshFromBackend();
+        const id = setInterval(refreshFromBackend, 3000);
+        return () => clearInterval(id);
+      }, []);
+      const zonesRef = useRef(zones);
+      zonesRef.current = zones;
+
       const addLog = (msg) => {
         setEventLogs(prev => [{ time: new Date().toLocaleTimeString(), msg }, ...prev.slice(0, 29)]);
       };
@@ -82,7 +105,7 @@
       const syncWithBackend = async (endpoint, payload) => {
         try {
           const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 700);
+          const timeoutId = setTimeout(() => controller.abort(), 2500);
           const res = await fetch(`${API_BASE}${endpoint}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -91,11 +114,12 @@
           });
           clearTimeout(timeoutId);
           if (res.ok) {
-            if (!backendOnline) setBackendOnline(true);
+            setBackendOnline(true);
+            refreshFromBackend();
             return true;
           }
         } catch (err) {
-          if (backendOnline) setBackendOnline(false);
+          setBackendOnline(false);
         }
         return false;
       };
@@ -118,33 +142,27 @@
 
       // --- ACTION 1: UPDATE ZONE CAPACITY (SLIDER OR PRESET) ---
       const handleZoneCapacityChange = (zoneId, newCap) => {
-        let updatedZoneObj = null;
-        setZones(prev => prev.map(z => {
-          if (z.id !== zoneId) return z;
-          // If it was closed and user drags slider, reopen it
-          const baseZone = z.status === "closed" ? { ...z, status: "open" } : z;
-          const metrics = computeZoneMetrics(baseZone, parseInt(newCap, 10));
-          updatedZoneObj = { ...baseZone, ...metrics };
-          return updatedZoneObj;
-        }));
-        if (updatedZoneObj) {
-          syncWithBackend(`/zones/${zoneId}`, updatedZoneObj);
-        }
+        const z = zonesRef.current.find(x => x.id === zoneId);
+        if (!z) return;
+        // If it was closed and user drags slider, reopen it
+        const baseZone = z.status === "closed" ? { ...z, status: "open" } : z;
+        const updatedZoneObj = { ...baseZone, ...computeZoneMetrics(baseZone, parseInt(newCap, 10)) };
+        setZones(prev => prev.map(x => (x.id === zoneId ? updatedZoneObj : x)));
+        syncWithBackend(`/zones/${zoneId}`, updatedZoneObj);
       };
 
       const toggleZoneStatus = (zoneId) => {
-        setZones(prev => prev.map(z => {
-          if (z.id !== zoneId) return z;
-          const nextStatus = z.status === "closed" ? (z.capacity_percent >= 80 ? "crowded" : "open") : "closed";
-          const updated = {
-            ...z,
-            status: nextStatus,
-            wait_time_minutes: nextStatus === "closed" ? 0 : computeZoneMetrics({ ...z, status: "open" }, z.capacity_percent).wait_time_minutes
-          };
-          addLog(`Status zonă [${z.name}] -> ${nextStatus.toUpperCase()}`);
-          syncWithBackend(`/zones/${zoneId}`, updated);
-          return updated;
-        }));
+        const z = zonesRef.current.find(x => x.id === zoneId);
+        if (!z) return;
+        const nextStatus = z.status === "closed" ? (z.capacity_percent >= 80 ? "crowded" : "open") : "closed";
+        const updated = {
+          ...z,
+          status: nextStatus,
+          wait_time_minutes: nextStatus === "closed" ? 0 : computeZoneMetrics({ ...z, status: "open" }, z.capacity_percent).wait_time_minutes
+        };
+        setZones(prev => prev.map(x => (x.id === zoneId ? updated : x)));
+        addLog(`Status zonă [${z.name}] -> ${nextStatus.toUpperCase()}`);
+        syncWithBackend(`/zones/${zoneId}`, updated);
       };
 
       // --- DEMO SCENARIO 1: SATURATE MAIN STAGE TO 95% ---
@@ -257,17 +275,15 @@
 
         const runSimulationTick = () => {
           setSimTickCount(c => c + 1);
-          setZones(prevZones => {
-            const updated = prevZones.map(z => {
-              if (z.status === "closed") return z;
-              // Realistic random walk (-6% to +8%)
-              const delta = Math.floor(Math.random() * 15) - 6;
-              const nextCap = Math.max(10, Math.min(99, z.capacity_percent + delta));
-              return { ...z, ...computeZoneMetrics(z, nextCap) };
-            });
-            syncWithBackend("/simulator/tick", { zones: updated });
-            return updated;
+          const updated = zonesRef.current.map(z => {
+            if (z.status === "closed") return z;
+            // Realistic random walk (-6% to +8%)
+            const delta = Math.floor(Math.random() * 15) - 6;
+            const nextCap = Math.max(10, Math.min(99, z.capacity_percent + delta));
+            return { ...z, ...computeZoneMetrics(z, nextCap) };
           });
+          setZones(updated);
+          syncWithBackend("/simulator/tick", { zones: updated.map(({ id, capacity_percent }) => ({ id, capacity_percent })) });
           addLog("Simulator Tick: Cotele de aglomerație și timpii la bar au fost actualizați.");
         };
 
@@ -313,10 +329,10 @@
 
             <div className="flex items-center gap-4">
               {/* Backend Connection Indicator */}
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs">
-                <span className={`w-2 h-2 rounded-full ${backendOnline ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`}></span>
-                <span className="text-zinc-300">
-                  {backendOnline ? "FastAPI Synced (:8000)" : "In-Memory Demo Mode"}
+              <div className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold border ${backendOnline ? "bg-zinc-900 border-zinc-800 text-zinc-300" : "bg-rose-600 border-rose-400 text-white animate-pulse"}`}>
+                <span className={`w-2 h-2 rounded-full ${backendOnline ? "bg-emerald-400 animate-pulse" : "bg-white"}`}></span>
+                <span>
+                  {backendOnline ? "Backend sincronizat" : "BACKEND OFFLINE – modificările NU ajung la participanți"}
                 </span>
               </div>
 
