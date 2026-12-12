@@ -14,3 +14,6 @@ Codul aplicației (doar teste și configurări).
 
 ## Impact
 Dev-dependențe: `@playwright/test`, `@axe-core/playwright`. Fișiere: `Frontend/e2e/**`, `Frontend/playwright.config.ts`, `backend/tests/**`, `scripts/check-all.ps1`.
+
+## Notă de implementare (Valul 1)
+Playwright trăiește într-un pachet npm separat, `Frontend/e2e/` (propriul `package.json`, `playwright.config.ts`), ca să nu intre în conflict cu `Frontend/package.json` și să rămână în afara `tsc -b`/lint-ul aplicației. Testele folosesc backend pe 8101 și Vite pe 5273 (`PULSESTAGE_API_PORT` în `vite.config.ts`).

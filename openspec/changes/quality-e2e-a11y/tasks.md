@@ -1,9 +1,9 @@
 # Tasks: quality-e2e-a11y
 
 ## 1. Bază (Valul 1)
-- [ ] 1.1 Instalează Playwright + chromium; config cu `webServer` (backend + Vite) și proiectele mobile/desktop
-- [ ] 1.2 Teste pentru comportamentul actual: încărcare fără erori în consolă, chat cu fallback, căutare pe hartă, suprapuneri în program, scenariu admin → alertă la participant în ≤ 5 s
-- [ ] 1.3 `scripts/check-all.ps1` (pytest, tsc, build, lint, playwright, openspec validate)
+- [x] 1.1 Instalează Playwright + chromium; config cu `webServer` (backend + Vite) și proiectele mobile/desktop
+- [x] 1.2 Teste pentru comportamentul actual: încărcare fără erori în consolă, chat cu fallback, căutare pe hartă, suprapuneri în program, scenariu admin → alertă la participant în ≤ 5 s
+- [x] 1.3 `scripts/check-all.ps1` (pytest, tsc, build, lint, playwright, openspec validate)
 
 ## 2. Scenariile demo (Valul 3)
 - [ ] 2.1 Scenariul 1: saturare → recomandări → aprobare → notificare → Decision Log
