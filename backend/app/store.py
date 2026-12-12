@@ -41,6 +41,10 @@ class StateStore(Protocol):
     def list_help_requests(self) -> list[dict]: ...
     def append_event(self, type: str, audience: str, data: dict) -> int: ...  # audience: public|admin|staff
     def list_events(self, after_id: int = 0, audience: str | None = None) -> list[dict]: ...
+    def add_zone_snapshot(self, snap: dict) -> None: ...
+    def list_zone_snapshots(self) -> list[dict]: ...
+    def add_forecast_log(self, entry: dict) -> None: ...
+    def list_forecast_log(self) -> list[dict]: ...
     def reset(self) -> None: ...  # revine la seed din data/*.json
 
 
@@ -73,6 +77,8 @@ class MemoryStore:
         self._decisions: list[dict] = []
         self._help: list[dict] = []
         self._events: list[dict] = []
+        self._snapshots: list[dict] = []
+        self._forecast_log: list[dict] = []
 
     def _next_id(self, prefix: str) -> str:
         self._seq[prefix] = self._seq.get(prefix, 0) + 1
@@ -85,7 +91,7 @@ class MemoryStore:
                 "zones": _c(self._zones),
                 "lineup": _c(self._lineup),
                 "incidents": [_c(i) for i in self._incidents if not i.get("private")],
-                "meta": _c(self._meta),
+                "meta": {k: v for k, v in _c(self._meta).items() if not k.startswith("_")},  # `_*` = intern
             }
 
     # --- zone ---
@@ -218,6 +224,26 @@ class MemoryStore:
                 for e in self._events
                 if e["id"] > after_id and (audience is None or e["audience"] == audience)
             ]
+
+    # --- istoric pentru prognoză / calibrare ---
+    def add_zone_snapshot(self, snap: dict) -> None:
+        with self._lock:
+            self._snapshots.append({**_c(snap), "at": snap.get("at") or now_iso()})
+
+    def list_zone_snapshots(self) -> list[dict]:
+        with self._lock:
+            return _c(self._snapshots)
+
+    def add_forecast_log(self, entry: dict) -> None:
+        with self._lock:
+            e = _c(entry)
+            e.setdefault("actual", None)
+            e.setdefault("error", None)
+            self._forecast_log.append(e)
+
+    def list_forecast_log(self) -> list[dict]:
+        with self._lock:
+            return _c(self._forecast_log)
 
     def reset(self) -> None:
         with self._lock:
