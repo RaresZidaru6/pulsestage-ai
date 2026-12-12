@@ -1,8 +1,8 @@
 # Tasks: add-voice-assistant
 
 ## 1. Logică (frontend-engineer)
-- [ ] 1.1 `src/lib/speech.ts` + `useSpeech()` cu feature detection, ro-RO, erori tratate
-- [ ] 1.2 „Citește răspunsul” cu `speechSynthesis`, oprit implicit
+- [x] 1.1 `src/lib/speech.ts` + `useSpeech()` cu feature detection, ro-RO, erori tratate
+- [x] 1.2 „Citește răspunsul” cu `speechSynthesis`, oprit implicit
 
 ## 2. Vizual (ux-motion-designer)
 - [ ] 2.1 Buton microfon cu stare animată „ascult”, reduced-motion, țintă ≥ 44 px

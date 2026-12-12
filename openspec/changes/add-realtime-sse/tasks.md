@@ -7,9 +7,9 @@
 - [x] 1.4 Throttle pentru `forecast.updated`
 
 ## 2. Client (frontend-engineer)
-- [ ] 2.1 `realtime.ts` (EventSource, backoff, fallback la polling, reconectare)
-- [ ] 2.2 `useLiveState()` folosit în `App.tsx`; indicator de conexiune: „Live”, „Reconectare…”, „Offline · acum X min”
-- [ ] 2.3 Haptic + toast la `incident.published` critic
+- [x] 2.1 `realtime.ts` (EventSource, backoff, fallback la polling, reconectare)
+- [x] 2.2 `useLiveState()` folosit în `App.tsx`; indicator de conexiune: „Live”, „Reconectare…”, „Offline · acum X min”
+- [x] 2.3 Haptic + toast la `incident.published` critic
 
 ## 3. Verificare
 - [ ] 3.1 Test e2e: aprobare în admin → toast la participant în ≤ 1,5 s
