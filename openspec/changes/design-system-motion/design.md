@@ -37,3 +37,11 @@ Micro-interacțiuni obligatorii:
 
 ## Proprietate fișiere
 ux-motion-designer: `Frontend/src/ui/**`, `Frontend/src/styles/**`, `Frontend/src/assets/**`. Nu atinge `App.tsx` (îl deține frontend-engineer); expune componente și un `ThemeProvider`.
+
+## Note de implementare (ux-motion-designer)
+- Tokenii folosesc prefixul `--ps-*` (nu se ciocnesc cu variabilele din `index.css`); `base.css` e limitat la `.ps-ui`/`.ps-page`, deci UI-ul existent nu se schimba. Tema se aplică prin `data-theme` pe `<html>` (`initTheme()` înainte de primul render; preferința `ps.theme` în localStorage: `system` | `day` | `night`).
+- Fonturile: `styles/fonts.css` declară doar subseturile latin + latin-ext (acoperă ă â î ș ț) din pachetele `@fontsource-variable/*`, fără CDN.
+- Hover/press folosesc un overlay cu `opacity` (nu tranziții de culoare), ca să respecte regula „doar transform/opacity”. Bara de progres se animă cu `translateX`, nu cu `width`.
+- `MotionProvider` = `MotionConfig reducedMotion="user"` + `LazyMotion` cu `domMax` (layout + drag) încărcat async (chunk separat, ~40 kB gzip). `/?ui=preview` poate forța reduced motion (`data-motion="reduce"` oprește pulsul și shimmer-ul).
+- Culorile „liber” și „mediu” din Day nu trec 3:1/4,5:1 ca text pe alb, deci pentru text se folosesc variantele `*-ink`; culoarea de umplere rămâne pentru puncte/bare, mereu însoțite de text.
+- Contrast (WCAG, calculat): Day text/fond 15,99 · muted/fond 7,23 · buton primar alb pe #5B4BDB 6,04 · buton live #1E1B4B pe #FF4D8D 5,10 · accent-text 7,74; Night text/fond 15,66 (suprafață) · muted 8,61 · buton primar alb pe #6F5FEA 4,67 · buton live 5,99 · accent-text 7,63. Insigne (ink pe tinta 14%): min. 4,52 (Day, aglomerat) și 6,63 (Night).
