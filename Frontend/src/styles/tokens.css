@@ -1,0 +1,150 @@
+/*
+ * PulseStage design tokens.
+ * Prefix `--ps-` ca sa nu intre in conflict cu variabilele aplicatiei existente (index.css).
+ * Teme: Day (implicita) si Night, selectate prin `data-theme` pe <html> (vezi ui/theme.tsx).
+ */
+
+:root,
+:root[data-theme='day'] {
+  /* Culori: suprafete si text */
+  --ps-bg: #f6f5ff;
+  --ps-surface: #ffffff;
+  --ps-surface-2: #efedff;
+  --ps-border: rgb(30 27 75 / 0.1);
+  --ps-text: #1e1b4b;
+  --ps-text-muted: #55537a;
+  --ps-text-faint: #6b6990;
+  --ps-overlay: rgb(30 27 75 / 0.45);
+  --ps-header-bg: rgb(246 245 255 / 0.78);
+  --ps-header-bg-solid: #f6f5ff;
+
+  /* Accent */
+  --ps-accent: #5b4bdb;
+  --ps-on-accent: #ffffff;
+  --ps-accent-text: #4a3bc4;
+  --ps-accent-tint: rgb(91 75 219 / 0.12);
+  --ps-live: #ff4d8d;
+  --ps-on-live: #1e1b4b;
+  --ps-live-text: #c2185b;
+  --ps-live-tint: rgb(255 77 141 / 0.14);
+  --ps-focus: #5b4bdb;
+
+  /* Stari de ocupare: umplere + cerneala (text) + tinta (fundal) */
+  --ps-free: #12b886;
+  --ps-free-ink: #0a7355;
+  --ps-free-tint: rgb(18 184 134 / 0.14);
+  --ps-mid: #f59f00;
+  --ps-mid-ink: #8a5a00;
+  --ps-mid-tint: rgb(245 159 0 / 0.14);
+  --ps-high: #f03e3e;
+  --ps-high-ink: #c92a2a;
+  --ps-high-tint: rgb(240 62 62 / 0.14);
+  --ps-closed: #868e96;
+  --ps-closed-ink: #5c646b;
+  --ps-closed-tint: rgb(134 142 150 / 0.14);
+
+  /* Umbre */
+  --ps-shadow-sm: 0 1px 2px rgb(30 27 75 / 0.06);
+  --ps-shadow-md: 0 1px 2px rgb(30 27 75 / 0.06), 0 8px 24px rgb(30 27 75 / 0.08);
+  --ps-shadow-lg: 0 2px 4px rgb(30 27 75 / 0.08), 0 16px 48px rgb(30 27 75 / 0.16);
+  --ps-glow-live: 0 0 0 0 transparent;
+
+  /* Ilustratii (paleta derivata din tokens) */
+  --ps-ill-sky-a: #ece9ff;
+  --ps-ill-sky-b: #d9d4ff;
+  --ps-ill-ground: #c9c2fa;
+  --ps-ill-ink: #1e1b4b;
+}
+
+:root[data-theme='night'] {
+  --ps-bg: #0e0b24;
+  --ps-surface: #17133a;
+  --ps-surface-2: #211c4d;
+  --ps-border: rgb(255 255 255 / 0.06);
+  --ps-text: #f1f0ff;
+  --ps-text-muted: #b4b1db;
+  --ps-text-faint: #9c99c8;
+  --ps-overlay: rgb(5 3 20 / 0.66);
+  --ps-header-bg: rgb(14 11 36 / 0.72);
+  --ps-header-bg-solid: #0e0b24;
+
+  --ps-accent: #6f5fea;
+  --ps-on-accent: #ffffff;
+  --ps-accent-text: #a99fff;
+  --ps-accent-tint: rgb(111 95 234 / 0.2);
+  --ps-live: #ff6ba0;
+  --ps-on-live: #1e1b4b;
+  --ps-live-text: #ff8db7;
+  --ps-live-tint: rgb(255 107 160 / 0.16);
+  --ps-focus: #a99fff;
+
+  --ps-free: #2fd1a0;
+  --ps-free-ink: #4be0b4;
+  --ps-free-tint: rgb(47 209 160 / 0.14);
+  --ps-mid: #ffb52e;
+  --ps-mid-ink: #ffc95c;
+  --ps-mid-tint: rgb(255 181 46 / 0.14);
+  --ps-high: #ff6b6b;
+  --ps-high-ink: #ff8e8e;
+  --ps-high-tint: rgb(255 107 107 / 0.14);
+  --ps-closed: #9aa2aa;
+  --ps-closed-ink: #b3bac1;
+  --ps-closed-tint: rgb(154 162 170 / 0.14);
+
+  --ps-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --ps-shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+  --ps-shadow-lg: 0 2px 4px rgb(0 0 0 / 0.5), 0 16px 48px rgb(0 0 0 / 0.55);
+  --ps-glow-live: 0 0 18px rgb(255 107 160 / 0.45);
+
+  --ps-ill-sky-a: #1f1a52;
+  --ps-ill-sky-b: #2c2570;
+  --ps-ill-ground: #120e30;
+  --ps-ill-ink: #f1f0ff;
+}
+
+/* Tokeni independenti de tema */
+:root {
+  /* Tipografie */
+  --ps-font-text: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --ps-font-display: 'Space Grotesk Variable', 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --ps-fs-xs: 0.75rem;
+  --ps-fs-sm: 0.875rem;
+  --ps-fs-md: 1rem;
+  --ps-fs-lg: 1.25rem;
+  --ps-fs-xl: 1.625rem;
+  --ps-fs-2xl: 2.25rem;
+  --ps-lh-tight: 1.15;
+  --ps-lh-base: 1.5;
+
+  /* Spatiere (grila de 4 px) */
+  --ps-space-1: 4px;
+  --ps-space-2: 8px;
+  --ps-space-3: 12px;
+  --ps-space-4: 16px;
+  --ps-space-5: 24px;
+  --ps-space-6: 32px;
+  --ps-space-7: 48px;
+
+  /* Raze */
+  --ps-radius-sm: 10px;
+  --ps-radius-md: 16px;
+  --ps-radius-lg: 20px;
+  --ps-radius-xl: 24px;
+  --ps-radius-pill: 999px;
+
+  /* Tinte tactile */
+  --ps-tap: 44px;
+
+  /* z-index */
+  --ps-z-header: 20;
+  --ps-z-nav: 30;
+  --ps-z-overlay: 100;
+  --ps-z-sheet: 110;
+  --ps-z-toast: 120;
+
+  /* Miscare (oglindite in ui/motion.ts) */
+  --ps-dur-fast: 120ms;
+  --ps-dur-base: 200ms;
+  --ps-dur-slow: 320ms;
+  --ps-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
