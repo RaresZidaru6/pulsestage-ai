@@ -72,7 +72,8 @@ export function useTransitions(): Transitions {
 /** Vibratie scurta pentru alerte critice, doar daca e suportata si nu e reduced motion. */
 export function haptic(reduced: boolean, ms = 12): void {
   if (reduced) return
-  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-    navigator.vibrate(ms)
-  }
+  // Chrome blocheaza vibratia (si logheaza eroare) pana la prima atingere a utilizatorului.
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return
+  navigator.vibrate(ms)
 }
