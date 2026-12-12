@@ -1,0 +1,82 @@
+{
+  "map_dimensions": {
+    "width": 1000,
+    "height": 800,
+    "unit": "meters"
+  },
+  "last_updated": "2026-08-15T20:15:00Z",
+  "zones": [
+    {
+      "id": "main_stage",
+      "name": "Main Stage",
+      "type": "stage",
+      "capacity_percent": 68,
+      "max_capacity_people": 15000,
+      "wait_time_minutes": 4,
+      "coordinates": { "x": 500, "y": 150 },
+      "status": "open",
+      "is_outdoor": true,
+      "amenities": ["VIP Deck", "Main Audio Tower", "Hydration Point East"]
+    },
+    {
+      "id": "techno_tent",
+      "name": "Techno Tent",
+      "type": "stage",
+      "capacity_percent": 82,
+      "max_capacity_people": 4500,
+      "wait_time_minutes": 12,
+      "coordinates": { "x": 820, "y": 360 },
+      "status": "crowded",
+      "is_outdoor": false,
+      "amenities": ["Covered Dome", "360 Sound", "Side Bar"]
+    },
+    {
+      "id": "chill_garden",
+      "name": "Chill Garden",
+      "type": "stage",
+      "capacity_percent": 35,
+      "max_capacity_people": 2000,
+      "wait_time_minutes": 0,
+      "coordinates": { "x": 180, "y": 420 },
+      "status": "open",
+      "is_outdoor": true,
+      "amenities": ["Hammocks", "Beanbags", "Phone Charging Station", "Matcha & Tea Bar"]
+    },
+    {
+      "id": "food_court_nord",
+      "name": "Food Court Nord",
+      "type": "food",
+      "capacity_percent": 74,
+      "max_capacity_people": 2500,
+      "wait_time_minutes": 18,
+      "coordinates": { "x": 320, "y": 240 },
+      "status": "open",
+      "is_outdoor": true,
+      "amenities": ["Vegan Options", "Smash Burgers", "Wood-fired Pizza", "Free Water Refill"]
+    },
+    {
+      "id": "bar_central",
+      "name": "Bar Central",
+      "type": "bar",
+      "capacity_percent": 86,
+      "max_capacity_people": 1200,
+      "wait_time_minutes": 16,
+      "coordinates": { "x": 510, "y": 460 },
+      "status": "crowded",
+      "is_outdoor": true,
+      "amenities": ["Fast-Track Wristband Top-up", "Draft Beer", "Signature Cocktails"]
+    },
+    {
+      "id": "medical_point",
+      "name": "Medical Point",
+      "type": "service",
+      "capacity_percent": 15,
+      "max_capacity_people": 100,
+      "wait_time_minutes": 0,
+      "coordinates": { "x": 650, "y": 650 },
+      "status": "open",
+      "is_outdoor": false,
+      "amenities": ["24/7 Paramedics", "Earplugs Free", "Electrolytes", "Safe Space Tent"]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "last_updated": "2026-08-15T20:15:00Z",
+  "incidents": [
+    {
+      "id": "inc_101",
+      "type": "schedule_change",
+      "severity": "warning",
+      "title": "Întârziere 15 min: Mira K @ Techno Tent",
+      "description": "Setul artistei Mira K începe la 20:45 din cauza unei întârzieri la transferul de la aeroport.",
+      "affected_zone_id": "techno_tent",
+      "timestamp": "2026-08-15T19:50:00Z",
+      "resolved": false
+    },
+    {
+      "id": "inc_102",
+      "type": "schedule_change",
+      "severity": "info",
+      "title": "Slot anulat: Sector 9 (01:00 - Techno Tent)",
+      "description": "Sector 9 nu mai poate ajunge. Un invitat surpriză B2B va fi anunțat la 23:30.",
+      "affected_zone_id": "techno_tent",
+      "timestamp": "2026-08-15T18:10:00Z",
+      "resolved": false
+    },
+    {
+      "id": "inc_103",
+      "type": "lost_and_found",
+      "severity": "info",
+      "title": "Obiect găsit: Rucsac negru Nike + chei auto",
+      "description": "Predat la Info Point lângă Bar Central. Poate fi revendicat pe baza actului de identitate.",
+      "affected_zone_id": "bar_central",
+      "timestamp": "2026-08-15T19:32:00Z",
+      "resolved": false
+    },
+    {
+      "id": "inc_104",
+      "type": "crowd_advisory",
+      "severity": "warning",
+      "title": "Aglomerație ridicată la Bar Central",
+      "description": "Timpul de așteptare a depășit 15 minute. Recomandăm barurile secundare din Chill Garden.",
+      "affected_zone_id": "bar_central",
+      "timestamp": "2026-08-15T20:10:00Z",
+      "resolved": false
+    }
+  ]
+}
