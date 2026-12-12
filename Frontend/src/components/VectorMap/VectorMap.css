@@ -1,0 +1,69 @@
+/* Harta vectoriala: doar tokeni --ps-*, animatii pe transform/opacity (+ pathLength). */
+.ps-vmap { position: relative; width: 100%; aspect-ratio: 1000 / 800; background: var(--ps-surface-2); border-radius: var(--ps-radius-lg); overflow: hidden; }
+.ps-vmap__svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ps-vmap__ground { fill: var(--ps-surface); stroke: var(--ps-border); stroke-width: 3; }
+.ps-vmap__link { fill: none; stroke: var(--ps-text-faint); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 2 16; opacity: 0.55; }
+.ps-vmap__gate { stroke: var(--ps-accent); stroke-width: 10; stroke-linecap: round; }
+.ps-vmap__zone { fill: var(--ps-surface-2); stroke: var(--ps-text-faint); stroke-width: 3; cursor: pointer; }
+.ps-vmap__zone.is-selected { stroke: var(--ps-accent); stroke-width: 7; }
+.ps-vmap__heat { stroke: none; }
+.ps-vmap__heat--free { fill: var(--ps-free); }
+.ps-vmap__heat--mid { fill: var(--ps-mid); }
+.ps-vmap__heat--high { fill: var(--ps-high); }
+.ps-vmap__heat--closed { fill: var(--ps-closed); }
+.ps-vmap__detail { fill: none; stroke: var(--ps-text-faint); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.6; pointer-events: none; }
+.ps-vmap__route-bed { fill: none; stroke: var(--ps-surface); stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
+.ps-vmap__route { fill: none; stroke: var(--ps-live); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; }
+.ps-vmap__route-start { fill: var(--ps-live); stroke: var(--ps-surface); stroke-width: 4; }
+.ps-vmap__arrow { fill: var(--ps-live); stroke: var(--ps-surface); stroke-width: 3; stroke-linejoin: round; }
+
+/* Pin-uri HTML: tinta de 44 px, pozitionate in procente peste SVG */
+.ps-vmap__pins { position: absolute; inset: 0; pointer-events: none; }
+.ps-vmap__pinwrap { position: absolute; transform: translate(-50%, -22px); pointer-events: none; }
+.ps-vmap__pin {
+  position: relative; pointer-events: auto; display: block; width: var(--ps-tap); height: var(--ps-tap); padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--ps-text); touch-action: manipulation;
+}
+.ps-vmap__tags { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; }
+.ps-vmap__tags.is-top { top: auto; bottom: calc(100% + 2px); flex-direction: column-reverse; }
+.ps-vmap__pin-icon {
+  position: relative; z-index: 1; display: grid; place-items: center; width: var(--ps-tap); height: var(--ps-tap); border-radius: 50%;
+  background: var(--ps-surface); color: var(--ps-text); border: 3px solid var(--ps-closed); box-shadow: var(--ps-shadow-md);
+}
+.ps-vmap__pin-icon svg { stroke-width: 1.75; }
+.ps-vmap__pin--free .ps-vmap__pin-icon { border-color: var(--ps-free); }
+.ps-vmap__pin--mid .ps-vmap__pin-icon { border-color: var(--ps-mid); }
+.ps-vmap__pin--high .ps-vmap__pin-icon { border-color: var(--ps-high); }
+.ps-vmap__pin--closed .ps-vmap__pin-icon { border-color: var(--ps-closed); }
+.ps-vmap__pin.is-selected .ps-vmap__pin-icon { background: var(--ps-accent); color: var(--ps-on-accent); }
+.ps-vmap__pin-label {
+  padding: 1px 8px; border-radius: var(--ps-radius-pill); background: var(--ps-surface); color: var(--ps-text);
+  font-size: 11px; font-weight: 700; line-height: 1.4; white-space: nowrap; box-shadow: var(--ps-shadow-sm); border: 1px solid var(--ps-border);
+}
+.ps-vmap__here {
+  padding: 0 8px; border-radius: var(--ps-radius-pill); background: var(--ps-accent); color: var(--ps-on-accent);
+  font-size: 10px; font-weight: 800; line-height: 1.5; white-space: nowrap;
+}
+/* Pulsul exista doar pe alerte (transform + opacity) */
+.ps-vmap__pulse {
+  position: absolute; top: 0; left: 50%; width: var(--ps-tap); height: var(--ps-tap); margin-left: calc(var(--ps-tap) / -2);
+  border-radius: 50%; border: 3px solid var(--ps-mid); animation: ps-vmap-pulse 1.8s var(--ps-ease-out) infinite; pointer-events: none;
+}
+.has-alert--critical .ps-vmap__pulse { border-color: var(--ps-high); }
+@keyframes ps-vmap-pulse { 0% { transform: scale(1); opacity: 0.75; } 80%, 100% { transform: scale(1.9); opacity: 0; } }
+
+/* Varianta compacta (dashboard) */
+.ps-vheat { position: relative; width: 100%; aspect-ratio: 1000 / 800; background: var(--ps-surface-2); border-radius: var(--ps-radius-md); overflow: hidden; }
+.ps-vheat svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ps-vheat__zone { stroke: var(--ps-text-faint); stroke-width: 3; }
+.ps-vheat__zone--free { fill: var(--ps-free); fill-opacity: 0.6; }
+.ps-vheat__zone--mid { fill: var(--ps-mid); fill-opacity: 0.6; }
+.ps-vheat__zone--high { fill: var(--ps-high); fill-opacity: 0.6; }
+.ps-vheat__zone--closed { fill: var(--ps-closed); fill-opacity: 0.5; }
+.ps-vheat__zone.is-selected { stroke: var(--ps-accent); stroke-width: 8; }
+.ps-vheat__hit { cursor: pointer; }
+.ps-vheat__hit:focus-visible { outline: none; }
+.ps-vheat__hit:focus-visible .ps-vheat__zone { stroke: var(--ps-focus); stroke-width: 10; }
+.ps-vheat__text { font-family: var(--ps-font-display); font-weight: 700; fill: var(--ps-text); font-size: 34px; text-anchor: middle; paint-order: stroke; stroke: var(--ps-surface); stroke-width: 9px; stroke-linejoin: round; pointer-events: none; }
+.ps-vheat__alert { fill: none; stroke: var(--ps-high); stroke-width: 6; animation: ps-vmap-pulse 1.8s var(--ps-ease-out) infinite; transform-box: fill-box; transform-origin: center; }
+.ps-vheat__alert--warning { stroke: var(--ps-mid); }

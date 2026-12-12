@@ -1,0 +1,24 @@
+# Configurație OpenSpec pentru PulseStage AI
+schema: spec-driven
+
+context: |
+  PulseStage AI: aplicație pentru festivaluri (Hackstage București 2026, track LIVE & FESTIVALS).
+  Bucla: participant → plan anonim → agregat → prognoză → recomandare → aprobare organizator → notificare → impact.
+  Stack: React 19 + TypeScript + Vite (Frontend/), FastAPI + Pydantic v2 (backend/), Gemini cu fallback determinist,
+  date seed în data/*.json, SQLite prin SQLModel (după add-persistence-sqlite).
+  UI în română cu diacritice; codul în engleză. Utilizatorul lucrează pe Windows (PowerShell).
+  Principii: regulile decid, LLM-ul explică; alocare pe capacitate; fiecare cifră are interval și vechime;
+  confidențialitate (fără GPS și conturi, prag minim 5 la agregate); demo offline; contractele JSON se extind doar aditiv;
+  nu se șterge funcționalitate existentă.
+
+rules:
+  proposal:
+    - Include secțiunea „Ce NU se schimbă” (ideea generală și principiile din CLAUDE.md §3).
+    - Marchează explicit dacă schimbarea atinge contracte înghețate (doar adăugări permise).
+  specs:
+    - Fiecare cerință folosește SHALL/MUST și are cel puțin un „#### Scenario:” cu WHEN/THEN.
+  design:
+    - Menționează ce fișiere deține fiecare subagent, ca pachetele paralele să nu se suprapună.
+  tasks:
+    - Sarcini cu bifă „- [ ]”, grupate pe secțiuni numerotate, fiecare sub 90 de minute pentru un agent.
+    - Ultima secțiune e mereu „Verificare” cu comenzile exacte.

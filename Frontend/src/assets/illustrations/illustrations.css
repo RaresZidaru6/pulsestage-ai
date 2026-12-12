@@ -1,0 +1,23 @@
+/* Ilustratii: culorile vin din tokens (--ps-*), deci se adapteaza automat la Day/Night. */
+.ps-ill .f-acc { fill: var(--ps-accent); }
+.ps-ill .f-live { fill: var(--ps-live); }
+.ps-ill .f-free { fill: var(--ps-free); }
+.ps-ill .f-mid { fill: var(--ps-mid); }
+.ps-ill .f-high { fill: var(--ps-high); }
+.ps-ill .f-ink { fill: var(--ps-ill-ink); }
+.ps-ill .f-surf { fill: var(--ps-surface); }
+.ps-ill .f-surf2 { fill: var(--ps-surface-2); }
+.ps-ill .f-ground { fill: var(--ps-ill-ground); }
+.ps-ill .s-acc { stroke: var(--ps-accent); }
+.ps-ill .s-live { stroke: var(--ps-live); }
+.ps-ill .s-high { stroke: var(--ps-high); }
+.ps-ill .s-free { stroke: var(--ps-free); }
+.ps-ill .s-ink { stroke: var(--ps-ill-ink); }
+.ps-ill .s-surf { stroke: var(--ps-surface); }
+.ps-ill .nf { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ps-ill .stop-a { stop-color: var(--ps-ill-sky-a); }
+.ps-ill .stop-b { stop-color: var(--ps-ill-sky-b); }
+.ps-ill .stop-mid { stop-color: var(--ps-mid); }
+.ps-ill .stop-high { stop-color: var(--ps-high); }
+.ps-ill .stop-free { stop-color: var(--ps-free); }
+.ps-ill .stop-acc { stop-color: var(--ps-accent); }
