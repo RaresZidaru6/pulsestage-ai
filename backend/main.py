@@ -617,7 +617,7 @@ def chat(req: ChatRequest) -> ChatResponse:
     prompt = f"Locatia utilizatorului: {req.user_location}\nMesaj: {req.message}"
 
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=SYSTEM_INSTRUCTION,
