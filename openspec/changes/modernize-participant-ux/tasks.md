@@ -5,12 +5,12 @@
 - [ ] 1.2 Containerele care leagă datele existente (`useLiveState`, alocare, ajutor, plan) de props
 
 ## 2. View-uri (ux-motion-designer, în paralel după 1.1)
-- [ ] 2.1 NowScreen: „Urmează” cu countdown, „Cel mai liber acum”, butoane rapide, alerte
-- [ ] 2.2 ChatScreen: bule animate, indicator de scriere, carduri, sugestii
-- [ ] 2.3 MapScreen: pin-uri animate, strat Aglomerație, rută animată, bottom sheet cu ForecastBand
-- [ ] 2.4 LineupScreen: layout animations, conflicte, timeline „Traseul tău”
-- [ ] 2.5 Onboarding (3 ecrane) + HelpSheet în doi pași + empty states + skeleton-uri
-- [ ] 2.6 BottomNav cu 4 tab-uri și tranziții direcționale; setări cu Day/Night
+- [x] 2.1 NowScreen: „Urmează” cu countdown, „Cel mai liber acum”, butoane rapide, alerte
+- [x] 2.2 ChatScreen: bule animate, indicator de scriere, carduri, sugestii
+- [x] 2.3 MapScreen: pin-uri animate, strat Aglomerație, rută animată, bottom sheet cu ForecastBand
+- [x] 2.4 LineupScreen: layout animations, conflicte, timeline „Traseul tău”
+- [x] 2.5 Onboarding (3 ecrane) + HelpSheet în doi pași + empty states + skeleton-uri
+- [x] 2.6 BottomNav cu 4 tab-uri și tranziții direcționale; setări cu Day/Night
 
 ## 3. Integrare (frontend-engineer)
 - [ ] 3.1 Înlocuiește UI-ul vechi în `App.tsx`; componentele vechi rămân în `src/legacy/` până trec testele, apoi rămân neimportate (nu se șterg)

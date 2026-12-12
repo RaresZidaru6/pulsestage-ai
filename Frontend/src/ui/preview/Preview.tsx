@@ -1,5 +1,5 @@
 import { Compass, Map as MapIcon, Bell, Heart, Sparkles, Utensils } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Suspense, lazy, useState, type ReactNode } from 'react'
 import { illustrationLabels, illustrations, type IllustrationName } from '../../assets/illustrations'
 import {
   AnimatedNumber,
@@ -282,10 +282,36 @@ function Gallery() {
   )
 }
 
+const ScreensPreview = lazy(() => import('./ScreensPreview'))
+
+type PreviewMode = 'components' | 'screens'
+
 export default function Preview() {
+  const [mode, setMode] = useState<PreviewMode>(() => (new URLSearchParams(window.location.search).get('view') === 'screens' ? 'screens' : 'components'))
   return (
     <ToastStack>
-      <Gallery />
+      <div className="ps-ui pv-modes-bar">
+        <div className="pv-modes">
+          <Segmented<PreviewMode>
+            ariaLabel="Previzualizare"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'components', label: 'Componente' },
+              { value: 'screens', label: 'Ecrane' },
+            ]}
+          />
+        </div>
+      </div>
+      {mode === 'screens' ? (
+        <Suspense fallback={null}>
+          <div className="ps-ui ps-page pv-page">
+            <ScreensPreview />
+          </div>
+        </Suspense>
+      ) : (
+        <Gallery />
+      )}
     </ToastStack>
   )
 }

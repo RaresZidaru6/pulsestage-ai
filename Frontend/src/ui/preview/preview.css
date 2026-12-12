@@ -24,3 +24,15 @@
 .pv-ill { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--ps-space-3); }
 .pv-fig { margin: 0; padding: var(--ps-space-3); text-align: center; border: 1px solid var(--ps-border); border-radius: var(--ps-radius-lg); background: var(--ps-surface); }
 .pv-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--ps-z-nav); max-width: 760px; margin: 0 auto; }
+
+/* ---------- Ecrane participant (ScreensPreview) ---------- */
+.sp { max-width: 1040px; margin: 0 auto; padding: var(--ps-space-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ps-space-4); align-items: start; }
+@media (min-width: 900px) { .sp { grid-template-columns: 360px 390px; justify-content: center; } .sp-frame { grid-column: 2; grid-row: 1 / span 2; } .sp-extras { grid-column: 1; } }
+.sp-controls { display: flex; flex-direction: column; gap: var(--ps-space-3); }
+.sp-frame { width: min(100%, 390px); height: min(780px, calc(100dvh - 90px)); margin: 0 auto; border: 1px solid var(--ps-border); border-radius: 28px; overflow: hidden; box-shadow: var(--ps-shadow-lg); background: var(--ps-bg); position: relative; }
+.sp-frame .ps-shell { height: 100%; }
+.sp-onb { height: 100%; min-height: 0; overflow-y: auto; }
+.sp-onb .ps-onb { min-height: 100%; }
+.sp-extras { max-width: 560px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: var(--ps-space-3); }
+.pv-modes { display: flex; justify-content: center; padding: var(--ps-space-3); }
+.pv-modes-bar { background: var(--ps-bg); border-bottom: 1px solid var(--ps-border); }
