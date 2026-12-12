@@ -17,6 +17,7 @@ from services.ops.publicops import clean_text
 from services.ops.triage import create_triage
 
 K_REPORTS = "_staff.reports"  # client_id -> id incident (idempotență pentru coada offline)
+K_COUNTS = "_staff.counts"  # client_id -> rezultatul contorului (idempotență pentru deltele din coadă)
 MAX_REPORT_KEYS = 500
 CONFIRM_KIND = "task_confirmed"
 
@@ -54,8 +55,12 @@ def _current_people(zone: dict, count: dict | None, clock_min: int, cap: float) 
     return people_at(zone, float(zone.get("capacity_percent", 0)))
 
 
-def set_count(store: StateStore, zone_id: str, delta: int | None = None, pct: float | None = None) -> dict[str, Any]:
+def set_count(store: StateStore, zone_id: str, delta: int | None = None, pct: float | None = None,
+              client_id: str | None = None) -> dict[str, Any]:
     with OPS_LOCK:
+        seen: dict[str, dict] = jget(store, K_COUNTS, {})
+        if client_id and client_id in seen:
+            return {**seen[client_id], "duplicate": True}
         zone = store.get_zone(zone_id)
         if zone is None:
             raise OpsError(404, "Zona nu există.")
@@ -75,8 +80,14 @@ def set_count(store: StateStore, zone_id: str, delta: int | None = None, pct: fl
             "zone_id": zone_id, "capacity_percent": zone.get("capacity_percent"),
             "wait_time_minutes": zone.get("wait_time_minutes"), "status": zone.get("status"),
         })
-        return {"ok": True, "zone_id": zone_id, "people": people, "pct": round(people / cap * 100, 1),
-                "clock": fmt_clock(t), "clock_min": t, "source": "staff_count"}
+        out = {"ok": True, "duplicate": False, "zone_id": zone_id, "people": people, "pct": round(people / cap * 100, 1),
+               "clock": fmt_clock(t), "clock_min": t, "source": "staff_count"}
+        if client_id:
+            seen[client_id] = out
+            for key in list(seen)[: max(0, len(seen) - MAX_REPORT_KEYS)]:
+                seen.pop(key, None)
+            jset(store, K_COUNTS, seen)
+        return out
 
 
 # ---------- raportare ----------

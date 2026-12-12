@@ -15,6 +15,7 @@ class CountPayload(BaseModel):
     zone_id: str = Field(min_length=1, max_length=64)
     delta: int | None = Field(default=None, ge=-100, le=100)
     pct: float | None = Field(default=None, ge=0, le=100)
+    client_id: str | None = Field(default=None, min_length=8, max_length=64, pattern=r"^[A-Za-z0-9-]+$")
 
     @model_validator(mode="after")
     def _one_of(self) -> Self:
@@ -26,6 +27,7 @@ class CountPayload(BaseModel):
 class CountOut(BaseModel):
     model_config = ConfigDict(extra="allow")
     ok: bool = True
+    duplicate: bool = False
     zone_id: str
     people: int
     pct: float

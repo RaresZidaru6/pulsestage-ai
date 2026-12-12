@@ -31,7 +31,7 @@ _NO_BUILD = (
 @router.post("/counts", response_model=CountOut, tags=["Staff"], summary="Contor manual: +/− persoane sau estimare în %", dependencies=_AUTH)
 def post_count(payload: CountPayload, store: StateStore = Depends(get_store)) -> dict:
     try:
-        return svc.set_count(store, payload.zone_id, delta=payload.delta, pct=payload.pct)
+        return svc.set_count(store, payload.zone_id, delta=payload.delta, pct=payload.pct, client_id=payload.client_id)
     except OpsError as exc:
         raise ops_http(exc) from exc
 

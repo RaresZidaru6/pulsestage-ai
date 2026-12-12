@@ -86,6 +86,16 @@ def test_contor_pct_si_delta_ajung_in_fuziune_si_emit_eveniment_public():
                for e in store.list_events(audience="public"))
 
 
+def test_contor_cu_client_id_nu_se_aplica_de_doua_ori():
+    store = MemoryStore()
+    c = _open_client(store)
+    body = {"zone_id": "bar_central", "delta": 5, "client_id": CID}
+    first = c.post("/api/staff/counts", json=body).json()
+    again = c.post("/api/staff/counts", json=body).json()
+    assert first["duplicate"] is False and again["duplicate"] is True
+    assert again["people"] == first["people"]
+
+
 def test_contor_validare_si_zona_inexistenta():
     c = _open_client(MemoryStore())
     assert c.post("/api/staff/counts", json={"zone_id": "bar_central"}).status_code == 422
