@@ -1,0 +1,56 @@
+# ROADMAP upgrade v2: valuri, dependențe, proprietari
+
+Orchestratorul (Opus) urmează valurile în ordine. În interiorul unui val, pachetele rulează **în paralel**, fiecare în worktree propriu.
+Nu începe valul următor până nu trec porțile de calitate (CLAUDE.md §4.5).
+
+## Valul 0: Pregătire (doar orchestratorul, fără cod) · ~20 min
+
+1. `git fetch --all`. Dacă există `origin/imbunatatiri-ops`, creează `upgrade/v2` din ea; altfel din `main`.
+2. Rulează porțile de calitate pe bază și notează rezultatul în `openspec/BASELINE.md` (ce trece, ce pică, ce există deja din fiecare change).
+3. Instalează OpenSpec dacă lipsește (`npm install -g @fission-ai/openspec@latest`) și rulează `openspec validate --strict`.
+4. Pentru fiecare change de mai jos, marchează în `tasks.md` ce e **deja îndeplinit** de cod (ca să nu fie refăcut).
+5. **O singură rundă de întrebări** către utilizator (`AskUserQuestion`) cu ideile din `IDEAS.md` marcate „Valul 0”. Nu aștepta răspunsul ca să pornești Valul 1: ideile aprobate intră în valul potrivit.
+
+## Valul 1: Fundații (paralel, 4 pachete) · ~2 h
+
+| Change | Agent | Depinde de |
+|---|---|---|
+| `harden-backend-structure` | backend-engineer | — |
+| `add-persistence-sqlite` (secțiunile 1–3: modele, repository, seed) | db-engineer | contractele din `specs/data-contracts` |
+| `design-system-motion` | ux-motion-designer | — |
+| `quality-e2e-a11y` (secțiunea 1: Playwright + teste pentru comportamentul actual) | qa-engineer | — |
+
+Ordinea de integrare: harden → persistence → design-system → qa.
+
+## Valul 2: Funcționalități (paralel, 5–6 pachete) · ~3–4 h
+
+| Change | Agent(i) | Depinde de |
+|---|---|---|
+| `add-ops-engine` (sari peste ce există deja) | backend-engineer | harden |
+| `add-persistence-sqlite` (secțiunea 4: conectare la API) | db-engineer + integrator | harden, persistence 1–3 |
+| `add-realtime-sse` | backend-engineer (server), frontend-engineer (client) | harden |
+| `modernize-participant-ux` | ux-motion-designer (vizual) + frontend-engineer (logică) | design-system |
+| `rebuild-organizer-dashboard` | admin-dashboard-engineer | design-system, contractele ops |
+| `add-staff-app` | a doua instanță de admin-dashboard-engineer | design-system |
+
+Integrare: ops → persistence-4 → sse → participant-ux → dashboard → staff. După integrare: `reviewer` pe tot diff-ul valului.
+
+## Valul 3: Reziliență, demo, calitate (paralel, 4 pachete) · ~2 h
+
+| Change | Agent | Depinde de |
+|---|---|---|
+| `pwa-offline-resilience` | frontend-engineer | participant-ux, sse |
+| `add-simulation-replay` | backend-engineer (timeline) + admin-dashboard-engineer (player) | ops, dashboard |
+| `demo-readiness` | docs-demo-writer | tot Valul 2 |
+| `quality-e2e-a11y` (secțiunile 2–4) | qa-engineer | tot Valul 2 |
+
+## Valul 4: Finalizare (orchestrator) · ~30 min
+
+1. Porți de calitate complete, de 3 ori la rând, plus cele 4 scenarii din `DEMO.md`, inclusiv offline.
+2. `openspec archive <id>` pentru fiecare change terminat și actualizarea specificațiilor din `openspec/specs/`.
+3. PR `upgrade/v2 → main`: rezumat, capturi de ecran (participant, dashboard, staff), rezultatele simulării, idei în așteptare.
+
+## Reguli de tăiere (dacă nu ajunge timpul)
+
+Taie în ordinea: `add-simulation-replay` → `add-staff-app` (rămân contoarele din dashboard) → secțiunile vizuale opționale din `modernize-participant-ux` (marcate „opțional”) → SSE (rămâne polling).
+**Nu tăia niciodată**: bucla prognoză → recomandare → aprobare → notificare, fallback-ul offline și onestitatea cifrelor.
