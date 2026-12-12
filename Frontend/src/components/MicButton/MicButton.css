@@ -1,0 +1,10 @@
+.ps-mic {
+  position: relative; flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0;
+  border: 1px solid var(--ps-border); border-radius: 50%; background: var(--ps-surface-2); color: var(--ps-text); touch-action: manipulation;
+}
+.ps-mic.is-listening { background: var(--ps-live); border-color: var(--ps-live); color: var(--ps-on-live); box-shadow: var(--ps-glow-live); }
+.ps-mic:disabled { opacity: 0.5; cursor: not-allowed; }
+.ps-mic__icon { position: relative; z-index: 1; display: grid; place-items: center; }
+.ps-mic__ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--ps-live); animation: ps-mic-ring 1.6s var(--ps-ease-out) infinite; pointer-events: none; }
+.ps-mic__ring--late { animation-delay: 0.8s; }
+@keyframes ps-mic-ring { 0% { transform: scale(1); opacity: 0.7; } 100% { transform: scale(1.9); opacity: 0; } }
