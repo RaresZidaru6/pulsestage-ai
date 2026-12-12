@@ -5,6 +5,7 @@ import logging
 import secrets
 import time
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -15,9 +16,10 @@ from fastapi.staticfiles import StaticFiles
 from app.errors import install_error_handlers
 from app.logging import setup_logging
 from app.ratelimit import RateLimiter
+from app.stream_bus import StreamBus
 from app.settings import BASE_DIR, DEFAULT_CORS_REGEX, Settings
 from app.store import MemoryStore, StateStore
-from routers import admin, public, staff
+from routers import admin, public, staff, stream
 from services.llm import LlmService
 
 TAGS = [
@@ -41,13 +43,25 @@ def create_app(settings: Settings | None = None, store: StateStore | None = None
     log = setup_logging()
     store = store or build_store(settings)
 
+    bus = StreamBus(store)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        await bus.start()
+        try:
+            yield
+        finally:
+            await bus.stop()
+
     app = FastAPI(
+        lifespan=lifespan,
         title="PulseStage AI Backend",
         description="API pentru aplicația participantului, panoul organizatorului și interfața de staff.",
         openapi_tags=TAGS,
     )
     app.state.settings = settings
     app.state.store = store
+    app.state.bus = bus
     app.state.limiter = RateLimiter()
     app.state.token_secret = settings.admin_token_secret or secrets.token_hex(32)
     app.state.llm = llm or LlmService(
@@ -81,6 +95,7 @@ def create_app(settings: Settings | None = None, store: StateStore | None = None
     app.include_router(public.router)
     app.include_router(admin.login_router)
     app.include_router(admin.router)
+    app.include_router(stream.router)
     app.include_router(staff.router, prefix="/api/staff", tags=["Staff"])
 
     vendor = Path(BASE_DIR) / "vendor"

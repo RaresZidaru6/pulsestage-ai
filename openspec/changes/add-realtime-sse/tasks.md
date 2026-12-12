@@ -1,10 +1,10 @@
 # Tasks: add-realtime-sse
 
 ## 1. Server (backend-engineer)
-- [ ] 1.1 Bus de evenimente în proces (asyncio queues per abonat) + scriere în `events`
-- [ ] 1.2 `/api/stream` (public) și `/api/admin/stream` (admin), heartbeat, `Last-Event-ID`
-- [ ] 1.3 Filtrare pe audiență: evenimentele private nu ajung niciodată în stream-ul public (test)
-- [ ] 1.4 Throttle pentru `forecast.updated`
+- [x] 1.1 Bus de evenimente în proces (asyncio queues per abonat) + scriere în `events`
+- [x] 1.2 `/api/stream` (public) și `/api/admin/stream` (admin), heartbeat, `Last-Event-ID`
+- [x] 1.3 Filtrare pe audiență: evenimentele private nu ajung niciodată în stream-ul public (test)
+- [x] 1.4 Throttle pentru `forecast.updated`
 
 ## 2. Client (frontend-engineer)
 - [ ] 2.1 `realtime.ts` (EventSource, backoff, fallback la polling, reconectare)
