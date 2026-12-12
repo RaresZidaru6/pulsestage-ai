@@ -35,6 +35,23 @@ Ordinea de integrare: harden → persistence → design-system → qa.
 
 Integrare: ops → persistence-4 → sse → participant-ux → dashboard → staff. După integrare: `reviewer` pe tot diff-ul valului.
 
+## Valul 2b: Idei aprobate (după integrarea Valului 2)
+
+| Change | Agent(i) | Depinde de |
+|---|---|---|
+| `add-vector-map` | ux-motion-designer + frontend-engineer | design-system (poate rula în Valul 2, împreună cu participant-ux) |
+| `add-voice-assistant` | frontend-engineer + ux-motion-designer | participant-ux |
+| `add-ble-sim-source` | backend-engineer (+ db, dashboard) | ops |
+| `add-group-meetup` | backend-engineer + db-engineer + frontend/ux | ops (graf), persistence-4 |
+| `add-virtual-queue` | backend-engineer + db-engineer + frontend/ux + dashboard (staff) | sse, staff |
+
+Valul 3 primește în plus: `add-web-push` (după pwa), `add-i18n-en`, `add-explorer-badge`.
+Reguli de tăiere: ideile aprobate se taie înaintea change-urilor originale, în ordinea: web-push → explorer-badge → i18n → virtual-queue → group-meetup.
+
+## Progres
+- Valul 0: gata (2026-12-13). Bază = `main` din zip, fără `imbunatatiri-ops`. Vezi `BASELINE.md`.
+- Valul 1: în lucru (4 pachete paralele).
+
 ## Valul 3: Reziliență, demo, calitate (paralel, 4 pachete) · ~2 h
 
 | Change | Agent | Depinde de |
