@@ -51,9 +51,10 @@ Reguli de tăiere: ideile aprobate se taie înaintea change-urilor originale, î
 ## Progres
 - Valul 0: gata (2026-12-13). Bază = `main` din zip, fără `imbunatatiri-ops`. Vezi `BASELINE.md`.
 - Valul 1: GATA și integrat (harden, SQLite 1–3, design-system, Playwright baza). Porți: pytest 38 verde, tsc/build/lint verzi (≈128 kB gzip total), e2e 10/10.
-- Valul 2 (parțial integrat): add-ops-engine INTEGRAT (pytest 81 verde), add-realtime-sse server + client INTEGRATE, voice logic INTEGRAT; view-uri participant + hartă vectorială în lucru.
+- Valul 2 (parțial integrat): add-ops-engine INTEGRAT (pytest 81 verde), add-realtime-sse server + client INTEGRATE, voice logic INTEGRAT; view-uri participant + hartă vectorială + MicButton INTEGRATE (încă neimportate în App.tsx; tipurile de props sunt în `Frontend/src/screens/**/*.types.ts`).
 - POARTĂ ROȘIE: e2e „căutarea pe hartă” pică pe mobil (3/3): toast-urile `role=alert` din UI-ul vechi acoperă butonul (acum apar alerte reale de la motorul ops la încărcare). Se rezolvă prin integrarea noului AppShell (modernize-participant-ux 1.2 + 3.1) — pachet pentru frontend-engineer după view-uri. Nu se trece la Valul 3 până nu e verde.
 - Seed propus de ops (de făcut aditiv de db-engineer în SQLite-4): pe zone `area_m2`, `staff`, `aliases`, `thresholds`, `links:[{to, emergency_corridor}]`; zone noi `food_court_sud`, `gate_main`.
+- PUNCT DE OPRIRE 2026-12-13 (cerut de utilizator, pentru trecerea pe Sonnet). Următorul pas recomandat: pachet frontend-engineer (haiku) = containere + AppShell în App.tsx (rezolvă poarta roșie).
 - De făcut în continuare (Valul 2 rest): SQLite-4 (STORAGE=sqlite, ops scrie în tabele, `latest_event_id`, ruta export), containere + App.tsx pe view-urile noi, rebuild-organizer-dashboard, add-staff-app; apoi Valul 2b.
 - MODEL: de acum subagenții se lansează DOAR cu `model: haiku` (decizia utilizatorului); pachete mai mici și mai explicite.
 - De preluat în pachetele următoare:
