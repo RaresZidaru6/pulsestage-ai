@@ -1,8 +1,8 @@
 # Tasks: add-ble-sim-source
 
 ## 1. Backend (backend-engineer)
-- [ ] 1.1 `services/sources/ble_sim.py`: zgomot determinist, întârziere, 2 zone
-- [ ] 1.2 Fuziune ponderată în prognoză + raportare în `sources`; excludere după 5 min fără date
+- [x] 1.1 `services/sources/ble_sim.py`: zgomot determinist, întârziere, 2 zone
+- [x] 1.2 Fuziune ponderată în prognoză + raportare în `sources`; excludere după 5 min fără date
 
 ## 2. Date și UI
 - [ ] 2.1 (db-engineer) câmp aditiv `sources` în `data/zones.json` pentru 2 zone

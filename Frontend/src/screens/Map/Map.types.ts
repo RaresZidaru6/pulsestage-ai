@@ -29,6 +29,8 @@ export interface MapScreenProps {
   alerts: ReadonlyArray<MapAlertView>
   selectedZoneId: string | null
   userZoneId: string | null
+  /** Punctul de întâlnire al grupului (zona), afișat ca pin; `null` fără grup. */
+  meetingZoneId?: string | null
   route: MapRouteView | null
   /** Hartă vectorială (implicită) sau „Hartă oficială” (imaginea existentă). */
   variant: MapVariant

@@ -1,4 +1,6 @@
+import json
 import time
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -6,11 +8,14 @@ from app.factory import create_app
 from services.llm import LlmService
 from tests.conftest import make_settings
 
+# Numărul de zone se citește din seed-ul real, ca testele să nu se rupă la fiecare zonă nouă.
+SEED_ZONES = len(json.loads((Path(__file__).resolve().parents[2] / "data" / "zones.json").read_text(encoding="utf-8"))["zones"])
+
 
 def test_existing_paths_and_shapes(client):
     st = client.get("/api/state").json()
     assert {"zones", "lineup", "incidents"} <= set(st)
-    assert len(st["zones"]) == 6 and len(st["lineup"]) == 12
+    assert len(st["zones"]) == SEED_ZONES and len(st["lineup"]) == 12
     assert client.get("/api/zones").json()[0]["id"] == "main_stage"
     assert len(client.get("/api/lineup").json()) == 12
     assert len(client.get("/api/incidents").json()) == 4

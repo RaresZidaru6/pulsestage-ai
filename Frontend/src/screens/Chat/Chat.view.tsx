@@ -2,18 +2,20 @@ import { AnimatePresence, m } from 'motion/react'
 import { MapPin, Send } from 'lucide-react'
 import { useEffect, useRef, type FormEvent } from 'react'
 import { MicButton } from '../../components/MicButton'
+import { useT, type TFn } from '../../i18n'
 import { Badge, Button, Chip } from '../../ui'
 import { cx } from '../../ui/cx'
 import { useTransitions } from '../../ui/motion'
 import type { ChatAlertLevel, ChatMessageView, ChatScreenProps } from './Chat.types'
 import '../screens.css'
 
-const ALERT_LABEL: Record<Exclude<ChatAlertLevel, 'normal'>, string> = { warning: 'Atenție', critical: 'Urgent' }
+const alertLabel = (level: Exclude<ChatAlertLevel, 'normal'>, tr: TFn): string => (level === 'warning' ? tr('chat.alertWarning') : tr('chat.alertCritical'))
 
 /** Ecranul de chat: bule cu spring, indicator de scriere, carduri clicabile, sugestii contextuale, dictare vocală. */
 export function ChatView({ messages, typing, draft, onDraftChange, onSend, suggestions, onShowOnMap, voiceSupported, listening, onMicPress, voiceError }: ChatScreenProps) {
   const endRef = useRef<HTMLDivElement>(null)
   const t = useTransitions()
+  const { t: tr } = useT()
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: t.reduced ? 'auto' : 'smooth', block: 'end' })
@@ -27,14 +29,14 @@ export function ChatView({ messages, typing, draft, onDraftChange, onSend, sugge
 
   return (
     <div className="ps-chat">
-      <h2 className="ps-sr-only">Asistent</h2>
-      <div className="ps-chat__log" role="log" aria-live="polite" aria-label="Conversație cu asistentul">
+      <h2 className="ps-sr-only">{tr('chat.title')}</h2>
+      <div className="ps-chat__log" role="log" aria-live="polite" aria-label={tr('chat.logAria')}>
         <AnimatePresence initial={false}>
           {messages.map((message) => (
-            <Bubble key={message.id} message={message} onShowOnMap={onShowOnMap} />
+            <Bubble key={message.id} message={message} onShowOnMap={onShowOnMap} tr={tr} />
           ))}
           {typing && (
-            <m.div key="typing" className="ps-bubble ps-bubble--ai ps-typing" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={t.soft} role="status" aria-label="Asistentul scrie">
+            <m.div key="typing" className="ps-bubble ps-bubble--ai ps-typing" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={t.soft} role="status" aria-label={tr('chat.typing')}>
               <span /><span /><span />
             </m.div>
           )}
@@ -43,7 +45,7 @@ export function ChatView({ messages, typing, draft, onDraftChange, onSend, sugge
       </div>
 
       {suggestions.length > 0 && (
-        <div className="ps-chat__suggest" role="group" aria-label="Sugestii">
+        <div className="ps-chat__suggest" role="group" aria-label={tr('chat.suggestAria')}>
           {suggestions.map((s) => (
             <Chip key={s} disabled={typing} onClick={() => onSend(s)}>
               {s}
@@ -57,23 +59,23 @@ export function ChatView({ messages, typing, draft, onDraftChange, onSend, sugge
           className="ps-input"
           value={draft}
           onChange={(event) => onDraftChange(event.target.value)}
-          placeholder={listening ? 'Ascult… vorbește acum' : 'Scrie ce ai nevoie…'}
-          aria-label="Mesaj"
+          placeholder={listening ? tr('chat.placeholderListening') : tr('chat.placeholder')}
+          aria-label={tr('chat.inputAria')}
           autoComplete="off"
         />
         {voiceSupported && <MicButton listening={listening} onPress={onMicPress} />}
-        <Button type="submit" className="ps-chat__send" disabled={!draft.trim() || typing} aria-label="Trimite mesajul" icon={<Send size={18} aria-hidden="true" />}>
-          <span className="ps-chat__send-text">Trimite</span>
+        <Button type="submit" className="ps-chat__send" disabled={!draft.trim() || typing} aria-label={tr('chat.sendAria')} icon={<Send size={18} aria-hidden="true" />}>
+          <span className="ps-chat__send-text">{tr('chat.send')}</span>
         </Button>
       </form>
       <p className="ps-chat__status" role="status" aria-live="polite">
-        {listening ? 'Ascult… transcrierea apare în câmp și o poți edita.' : voiceError ?? ''}
+        {listening ? tr('chat.listeningHint') : voiceError ?? ''}
       </p>
     </div>
   )
 }
 
-function Bubble({ message, onShowOnMap }: { message: ChatMessageView; onShowOnMap: (zoneId: string) => void }) {
+function Bubble({ message, onShowOnMap, tr }: { message: ChatMessageView; onShowOnMap: (zoneId: string) => void; tr: TFn }) {
   const t = useTransitions()
   const ai = message.sender === 'ai'
   const showAlert = ai && message.alertLevel && message.alertLevel !== 'normal'
@@ -87,7 +89,7 @@ function Bubble({ message, onShowOnMap }: { message: ChatMessageView; onShowOnMa
       transition={t.soft}
     >
       {showAlert && message.alertLevel && message.alertLevel !== 'normal' && (
-        <Badge tone={message.alertLevel === 'critical' ? 'high' : 'mid'} dot>{ALERT_LABEL[message.alertLevel]}</Badge>
+        <Badge tone={message.alertLevel === 'critical' ? 'high' : 'mid'} dot>{alertLabel(message.alertLevel, tr)}</Badge>
       )}
       <p className="ps-bubble__text">{message.text}</p>
       {message.cards && message.cards.length > 0 && (
@@ -100,8 +102,8 @@ function Bubble({ message, onShowOnMap }: { message: ChatMessageView; onShowOnMa
               </div>
               {card.badge && <Badge>{card.badge}</Badge>}
               {card.zoneId && (
-                <Button variant="secondary" icon={<MapPin size={16} aria-hidden="true" />} onClick={() => onShowOnMap(card.zoneId as string)} aria-label={`${card.title}: arată pe hartă`}>
-                  Pe hartă
+                <Button variant="secondary" icon={<MapPin size={16} aria-hidden="true" />} onClick={() => onShowOnMap(card.zoneId as string)} aria-label={tr('chat.cardOnMap', { title: card.title })}>
+                  {tr('chat.onMap')}
                 </Button>
               )}
             </li>
@@ -110,7 +112,7 @@ function Bubble({ message, onShowOnMap }: { message: ChatMessageView; onShowOnMa
       )}
       {message.highlightZoneId && !cardZones && (
         <Button variant="secondary" icon={<MapPin size={16} aria-hidden="true" />} onClick={() => onShowOnMap(message.highlightZoneId as string)}>
-          Vezi pe hartă
+          {tr('chat.viewOnMap')}
         </Button>
       )}
       <time className="ps-bubble__time">{message.time}</time>

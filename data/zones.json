@@ -13,10 +13,50 @@
       "capacity_percent": 68,
       "max_capacity_people": 15000,
       "wait_time_minutes": 4,
-      "coordinates": { "x": 500, "y": 150 },
+      "coordinates": {
+        "x": 500,
+        "y": 150
+      },
       "status": "open",
       "is_outdoor": true,
-      "amenities": ["VIP Deck", "Main Audio Tower", "Hydration Point East"]
+      "amenities": [
+        "VIP Deck",
+        "Main Audio Tower",
+        "Hydration Point East"
+      ],
+      "area_m2": 4700,
+      "staff": {
+        "security": 14,
+        "medical": 2
+      },
+      "staff_count": 16,
+      "aliases": [
+        "scena principala",
+        "scena mare",
+        "main"
+      ],
+      "thresholds": {
+        "warning": 2.5,
+        "critical": 3.0
+      },
+      "links": [
+        {
+          "to": "bar_central",
+          "emergency_corridor": false
+        },
+        {
+          "to": "food_court_nord",
+          "emergency_corridor": false
+        },
+        {
+          "to": "gate_main",
+          "emergency_corridor": false
+        },
+        {
+          "to": "techno_tent",
+          "emergency_corridor": false
+        }
+      ]
     },
     {
       "id": "techno_tent",
@@ -25,10 +65,46 @@
       "capacity_percent": 82,
       "max_capacity_people": 4500,
       "wait_time_minutes": 12,
-      "coordinates": { "x": 820, "y": 360 },
+      "coordinates": {
+        "x": 820,
+        "y": 360
+      },
       "status": "crowded",
       "is_outdoor": false,
-      "amenities": ["Covered Dome", "360 Sound", "Side Bar"]
+      "amenities": [
+        "Covered Dome",
+        "360 Sound",
+        "Side Bar"
+      ],
+      "area_m2": 1450,
+      "staff": {
+        "security": 8,
+        "medical": 1
+      },
+      "staff_count": 9,
+      "aliases": [
+        "techno",
+        "cortul techno",
+        "cort"
+      ],
+      "thresholds": {
+        "warning": 2.5,
+        "critical": 3.0
+      },
+      "links": [
+        {
+          "to": "bar_central",
+          "emergency_corridor": false
+        },
+        {
+          "to": "main_stage",
+          "emergency_corridor": false
+        },
+        {
+          "to": "medical_point",
+          "emergency_corridor": true
+        }
+      ]
     },
     {
       "id": "chill_garden",
@@ -37,10 +113,42 @@
       "capacity_percent": 35,
       "max_capacity_people": 2000,
       "wait_time_minutes": 0,
-      "coordinates": { "x": 180, "y": 420 },
+      "coordinates": {
+        "x": 180,
+        "y": 420
+      },
       "status": "open",
       "is_outdoor": true,
-      "amenities": ["Hammocks", "Beanbags", "Phone Charging Station", "Matcha & Tea Bar"]
+      "amenities": [
+        "Hammocks",
+        "Beanbags",
+        "Phone Charging Station",
+        "Matcha & Tea Bar"
+      ],
+      "area_m2": 1200,
+      "staff": {
+        "security": 3,
+        "medical": 0
+      },
+      "staff_count": 3,
+      "aliases": [
+        "chill",
+        "gradina"
+      ],
+      "thresholds": {
+        "warning": 2.5,
+        "critical": 3.0
+      },
+      "links": [
+        {
+          "to": "bar_central",
+          "emergency_corridor": false
+        },
+        {
+          "to": "food_court_nord",
+          "emergency_corridor": false
+        }
+      ]
     },
     {
       "id": "food_court_nord",
@@ -49,10 +157,48 @@
       "capacity_percent": 74,
       "max_capacity_people": 2500,
       "wait_time_minutes": 18,
-      "coordinates": { "x": 320, "y": 240 },
+      "coordinates": {
+        "x": 320,
+        "y": 240
+      },
       "status": "open",
       "is_outdoor": true,
-      "amenities": ["Vegan Options", "Smash Burgers", "Wood-fired Pizza", "Free Water Refill"]
+      "amenities": [
+        "Vegan Options",
+        "Smash Burgers",
+        "Wood-fired Pizza",
+        "Free Water Refill"
+      ],
+      "area_m2": 800,
+      "staff": {
+        "security": 4,
+        "medical": 0
+      },
+      "staff_count": 4,
+      "aliases": [
+        "food nord",
+        "food court",
+        "mancare",
+        "food"
+      ],
+      "thresholds": {
+        "warning": 2.5,
+        "critical": 3.0
+      },
+      "links": [
+        {
+          "to": "chill_garden",
+          "emergency_corridor": false
+        },
+        {
+          "to": "food_court_sud",
+          "emergency_corridor": false
+        },
+        {
+          "to": "main_stage",
+          "emergency_corridor": false
+        }
+      ]
     },
     {
       "id": "bar_central",
@@ -61,10 +207,56 @@
       "capacity_percent": 86,
       "max_capacity_people": 1200,
       "wait_time_minutes": 16,
-      "coordinates": { "x": 510, "y": 460 },
+      "coordinates": {
+        "x": 510,
+        "y": 460
+      },
       "status": "crowded",
       "is_outdoor": true,
-      "amenities": ["Fast-Track Wristband Top-up", "Draft Beer", "Signature Cocktails"]
+      "amenities": [
+        "Fast-Track Wristband Top-up",
+        "Draft Beer",
+        "Signature Cocktails"
+      ],
+      "area_m2": 380,
+      "staff": {
+        "security": 5,
+        "medical": 0
+      },
+      "staff_count": 5,
+      "aliases": [
+        "bar"
+      ],
+      "thresholds": {
+        "warning": 2.5,
+        "critical": 3.0
+      },
+      "links": [
+        {
+          "to": "chill_garden",
+          "emergency_corridor": false
+        },
+        {
+          "to": "food_court_sud",
+          "emergency_corridor": false
+        },
+        {
+          "to": "gate_main",
+          "emergency_corridor": false
+        },
+        {
+          "to": "main_stage",
+          "emergency_corridor": false
+        },
+        {
+          "to": "medical_point",
+          "emergency_corridor": false
+        },
+        {
+          "to": "techno_tent",
+          "emergency_corridor": false
+        }
+      ]
     },
     {
       "id": "medical_point",
@@ -73,10 +265,136 @@
       "capacity_percent": 15,
       "max_capacity_people": 100,
       "wait_time_minutes": 0,
-      "coordinates": { "x": 650, "y": 650 },
+      "coordinates": {
+        "x": 650,
+        "y": 650
+      },
       "status": "open",
       "is_outdoor": false,
-      "amenities": ["24/7 Paramedics", "Earplugs Free", "Electrolytes", "Safe Space Tent"]
+      "amenities": [
+        "24/7 Paramedics",
+        "Earplugs Free",
+        "Electrolytes",
+        "Safe Space Tent"
+      ],
+      "area_m2": 200,
+      "staff": {
+        "security": 1,
+        "medical": 6
+      },
+      "staff_count": 7,
+      "aliases": [
+        "medical",
+        "punct medical",
+        "paramedici",
+        "salvare"
+      ],
+      "thresholds": {
+        "warning": 2.5,
+        "critical": 3.0
+      },
+      "links": [
+        {
+          "to": "bar_central",
+          "emergency_corridor": false
+        },
+        {
+          "to": "gate_main",
+          "emergency_corridor": true
+        },
+        {
+          "to": "techno_tent",
+          "emergency_corridor": true
+        }
+      ]
+    },
+    {
+      "id": "food_court_sud",
+      "name": "Food Court Sud",
+      "type": "food",
+      "capacity_percent": 42,
+      "max_capacity_people": 2000,
+      "wait_time_minutes": 6,
+      "coordinates": {
+        "x": 330,
+        "y": 560
+      },
+      "status": "open",
+      "is_outdoor": true,
+      "amenities": [
+        "Mâncare vegetariană",
+        "Apă gratuită"
+      ],
+      "area_m2": 800,
+      "staff": {
+        "security": 4,
+        "medical": 0
+      },
+      "staff_count": 4,
+      "aliases": [
+        "food sud"
+      ],
+      "thresholds": {
+        "warning": 2.5,
+        "critical": 3.0
+      },
+      "links": [
+        {
+          "to": "bar_central",
+          "emergency_corridor": false
+        },
+        {
+          "to": "food_court_nord",
+          "emergency_corridor": false
+        }
+      ]
+    },
+    {
+      "id": "gate_main",
+      "name": "Poarta Principală",
+      "type": "gate",
+      "capacity_percent": 60,
+      "max_capacity_people": 3000,
+      "wait_time_minutes": 2,
+      "coordinates": {
+        "x": 650,
+        "y": 720
+      },
+      "status": "open",
+      "is_outdoor": true,
+      "amenities": [
+        "Control acces",
+        "Punct de informare"
+      ],
+      "area_m2": 600,
+      "staff": {
+        "security": 10,
+        "medical": 0
+      },
+      "staff_count": 10,
+      "aliases": [
+        "poarta",
+        "intrare",
+        "poarta principala"
+      ],
+      "thresholds": {
+        "warning": 2.5,
+        "critical": 3.0
+      },
+      "links": [
+        {
+          "to": "bar_central",
+          "emergency_corridor": false
+        },
+        {
+          "to": "main_stage",
+          "emergency_corridor": false
+        },
+        {
+          "to": "medical_point",
+          "emergency_corridor": true
+        }
+      ]
     }
   ]
 }

@@ -24,22 +24,28 @@ def add_zone(store, zid, **kw):
 
 
 # ---------- prognoză ----------
+def _median_ms(client, path: str, runs: int = 5) -> float:
+    """Mediana din `runs` măsurători (după o încălzire): robustă la încărcarea mașinii."""
+    client.get(path)  # încălzire
+    times = []
+    for _ in range(runs):
+        t = time.perf_counter()
+        client.get(path)
+        times.append((time.perf_counter() - t) * 1000)
+    return sorted(times)[len(times) // 2]
+
+
 def test_forecast_contract_and_speed():
     c, _ = mk()
-    c.get("/api/forecast")
-    t = time.perf_counter()
-    r = c.get("/api/forecast")
-    assert (time.perf_counter() - t) * 1000 < 50
-    f = r.json()
+    assert _median_ms(c, "/api/forecast") < 50
+    f = c.get("/api/forecast").json()  # contractul se verifică pe același răspuns, nu doar pe timing
     assert f["horizons"] == [15, 30, 60]
     for z in f["zones"]:
         assert [p["horizon_min"] for p in z["forecast"]] == [15, 30, 60]
         for p in z["forecast"]:
             assert 0 <= p["low"] <= p["pct"] <= p["high"] <= 110
             assert p["sources"] and "intenții din aplicație" not in p["sources"]
-    t = time.perf_counter()
-    c.get("/api/state")
-    assert (time.perf_counter() - t) * 1000 < 50
+    assert _median_ms(c, "/api/state") < 50
 
 
 def test_density_levels_and_time_to_critical():
@@ -111,7 +117,9 @@ def test_playbook_effect_and_decision_log():
     c, st = mk()
     c.post("/api/admin/scenarios/saturate-main")
     c.post("/api/admin/evaluate")
-    pb = next(r for r in c.get("/api/admin/recommendations?status=pending").json() if r["type"] == "playbook")
+    # zona saturată din scenariu, nu prima recomandare (gate_main poate genera și el un playbook)
+    pb = next(r for r in c.get("/api/admin/recommendations?status=pending").json()
+              if r["type"] == "playbook" and r["zone_id"] == "main_stage")
     assert pb["priority"] == "critical" and "Techno Tent – Medical Point" in pb["action"]["emergency_corridor"]
     dec = c.post(f"/api/admin/recommendations/{pb['id']}/approve", json={"announcement": "Text editat 1"}).json()["decision"]
     assert any("efect" in a for a in dec["applied"]) and dec["data_used"]["now_pct"] == 95
@@ -153,7 +161,7 @@ def test_schedule_last_resort_only_after_approved_playbook():
     c.post("/api/admin/scenarios/saturate-main")
     c.post("/api/admin/evaluate")
     assert not [r for r in st.list_recommendations() if r["type"] == "schedule"]
-    pb = next(r for r in st.list_recommendations() if r["type"] == "playbook")
+    pb = next(r for r in st.list_recommendations() if r["type"] == "playbook" and r["zone_id"] == "main_stage")
     c.post(f"/api/admin/recommendations/{pb['id']}/approve")
     # ceasul înainte de headliner, apoi Main Stage forțat critic după >= 10 min
     engine.set_clock(st, 21 * 60 + 40)

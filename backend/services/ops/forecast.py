@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..sources import ble_sim
 from . import config as C
 from .geo import density_at, level_for, people_at, thresholds, zone_area, zone_staff
 from .model import clamp, fmt_clock, intent_target, program_target, project
@@ -23,6 +24,8 @@ class ForecastCtx:
     penetration: float = C.DEFAULT_PENETRATION
     staff_weight: float = C.STAFF_COUNT_WEIGHT
     updated_at: str = ""
+    seed: int = 42
+    ble: dict[str, dict] = field(default_factory=dict)          # zone_id -> citire BLE simulată (services.sources.ble_sim)
 
 
 # ---------- calibrare ----------
@@ -79,9 +82,23 @@ def fuse_staff_count(
 
 
 # ---------- prognoză ----------
-def _half_width(h: int, has_intent: bool, mae: float) -> float:
+def _half_width(h: int, has_intent: bool, mae: float, extra: float = 0.0) -> float:
     base = (4 + 0.12 * h) if has_intent else (6 + 0.20 * h)
-    return base + 0.5 * mae
+    return base + 0.5 * mae + extra
+
+
+def _interval_fields(z: dict, now_pct: float, hw_now: float) -> dict[str, Any]:
+    """Adăugiri v2: intervalul valorii curente, pragul critic (%) și intervalul de așteptare."""
+    lo, hi = max(0.0, now_pct - hw_now), min(110.0, now_pct + hw_now)
+    _, crit = thresholds(z)
+    mc = float(z.get("max_capacity_people") or 0)
+    crit_pct = round(crit * zone_area(z) / mc * 100, 1) if mc > 0 else None
+    wait = z.get("wait_time_minutes")
+    wl = wh = None
+    if wait is not None:
+        rel = min(0.5, hw_now / max(now_pct, 1.0))  # interval relativ, cel mult 50 %
+        wl, wh = round(max(0.0, float(wait) * (1 - rel)), 1), round(float(wait) * (1 + rel), 1)
+    return {"now_low": round(lo, 1), "now_high": round(hi, 1), "critical_pct": crit_pct, "wait_low": wl, "wait_high": wh}
 
 
 def forecast_zone(z: dict, ctx: ForecastCtx) -> dict[str, Any]:
@@ -89,6 +106,13 @@ def forecast_zone(z: dict, ctx: ForecastCtx) -> dict[str, Any]:
     observed = float(z.get("capacity_percent", 0))
     now_pct, fused = fuse_staff_count(observed, z, ctx.staff_counts.get(zid), t, ctx.staff_weight)
     _, crit = thresholds(z)
+    # BLE simulat: citire fuzionată dacă e fresh; dacă e inactivă, e ignorată și intervalul se lărgește
+    rd = ctx.ble.get(zid)
+    ble_down = rd is not None and bool(rd.get("stale", True))
+    ble_used = rd is not None and not ble_down and rd.get("pct") is not None
+    if ble_used:
+        now_pct = ble_sim.fuse(now_pct, rd)
+    extra = ble_sim.DOWN_EXTRA_HALF_WIDTH_PP if ble_down else 0.0
     base = {
         "zone_id": zid, "name": z.get("name", zid), "map_label": z.get("map_label") or None, "type": z.get("type", "stage"),
         "status": z.get("status", "open"), "now_pct": round(now_pct, 1), "people": int(round(people_at(z, now_pct))),
@@ -98,6 +122,7 @@ def forecast_zone(z: dict, ctx: ForecastCtx) -> dict[str, Any]:
     }
     if z.get("status") == "closed":
         base["time_to_critical_min"] = None
+        base.update(_interval_fields(z, now_pct, 0.0))
         base["forecast"] = [
             {"horizon_min": h, "at": fmt_clock(t + h), "pct": round(now_pct, 1), "low": round(now_pct, 1), "high": round(now_pct, 1),
              "density": density_at(z, now_pct), "level": "closed", "sources": ["zonă închisă"]} for h in C.HORIZONS]
@@ -129,11 +154,16 @@ def forecast_zone(z: dict, ctx: ForecastCtx) -> dict[str, Any]:
         sources.append("corecție de bias din calibrare")
     if fused:
         sources.append("contoare staff")
+    if ble_used:
+        sources.append("BLE simulat (întârziat 1–2 min)")
+    if ble_down:
+        sources.append("BLE simulat inactiv (interval lărgit)")
     mae = ctx.mae.get(zid, 0.0)
+    base.update(_interval_fields(z, now_pct, _half_width(0, intent_used["v"], mae, extra)))
     out: list[dict] = []
     for h in C.HORIZONS:
         pct = clamp(pts[h // C.STEP_MIN - 1], 0, 110)
-        hw = _half_width(h, intent_used["v"], mae)
+        hw = _half_width(h, intent_used["v"], mae, extra)
         out.append({
             "horizon_min": h, "at": fmt_clock(t + h), "pct": round(pct, 1),
             "low": round(max(0.0, pct - hw), 1), "high": round(min(110.0, pct + hw), 1),

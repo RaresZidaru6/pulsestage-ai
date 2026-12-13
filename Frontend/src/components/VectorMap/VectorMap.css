@@ -44,6 +44,12 @@
   padding: 0 8px; border-radius: var(--ps-radius-pill); background: var(--ps-accent); color: var(--ps-on-accent);
   font-size: 10px; font-weight: 800; line-height: 1.5; white-space: nowrap;
 }
+/* Punctul de întâlnire al grupului: etichetă deasupra pin-ului zonei (fără animație). */
+.ps-vmap__meet {
+  position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--ps-radius-pill);
+  background: var(--ps-text); color: var(--ps-surface); font-size: 10px; font-weight: 800; white-space: nowrap; pointer-events: none;
+}
 /* Pulsul exista doar pe alerte (transform + opacity) */
 .ps-vmap__pulse {
   position: absolute; top: 0; left: 50%; width: var(--ps-tap); height: var(--ps-tap); margin-left: calc(var(--ps-tap) / -2);

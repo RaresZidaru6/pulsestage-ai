@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { API, dismissToasts, goTo, resetBackend, waitLive } from './helpers';
+import { API, goTo, resetBackend, skipOnboarding, waitLive } from './helpers';
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ request, page }) => {
   await resetBackend(request);
+  await skipOnboarding(page);
 });
 
 test('se încarcă fără erori în consolă', async ({ page }) => {
@@ -23,34 +24,31 @@ test('chatul răspunde prin fallback determinist, fără LLM', async ({ page, re
 
   await page.goto('/');
   await waitLive(page);
-  await dismissToasts(page);
-  await goTo(page, 'Asistent');
-  const before = await page.locator('.msg.ai').count();
+  await goTo(page, 'Chat');
+  await expect(page.locator('.ps-bubble--ai').first()).toBeVisible();
+  const before = await page.locator('.ps-bubble--ai').count();
+  const reply = page.waitForResponse((r) => r.url().endsWith('/api/chat') && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Unde e punctul medical?' }).click();
-  await expect(page.locator('.msg.user').last()).toHaveText(/Unde e punctul medical\?/);
-  await expect(page.locator('.msg.ai')).toHaveCount(before + 1);
-  const reply = page.locator('.msg.ai').last();
-  await expect(reply.locator('p')).not.toBeEmpty();
-  await expect(page.locator('.msg.typing')).toHaveCount(0);
+  await expect(page.locator('.ps-bubble--user').last()).toContainText('Unde e punctul medical?');
+  expect((await reply).ok()).toBeTruthy();
+  await expect(page.locator('.ps-typing')).toHaveCount(0);
+  await expect(page.locator('.ps-bubble--ai')).toHaveCount(before + 1);
+  await expect(page.locator('.ps-bubble--ai').last().locator('.ps-bubble__text')).not.toBeEmpty();
 });
 
-test('căutarea pe hartă găsește un punct și îl deschide', async ({ page }) => {
+test('atingerea unei zone pe hartă deschide fișa ei', async ({ page }) => {
   await page.goto('/');
-  await dismissToasts(page);
+  await waitLive(page);
   await goTo(page, 'Hartă');
-  await page.getByRole('textbox', { name: 'Caută pe hartă' }).fill('Nibiru Arena');
-  const result = page.locator('.results').getByRole('button', { name: /Nibiru Arena/ }).first();
-  await expect(result).toBeVisible();
-  await result.click();
+  await page.getByRole('button', { name: /^Techno Tent/ }).click();
   await expect(page.getByRole('button', { name: 'Sunt aici' })).toBeVisible();
 });
 
 test('programul avertizează la suprapuneri', async ({ page }) => {
   await page.goto('/');
   await waitLive(page);
-  await dismissToasts(page);
   await goTo(page, 'Program');
-  const slot = (artist: string) => page.locator('.slot', { hasText: artist });
+  const slot = (artist: string) => page.locator('.ps-slot', { hasText: artist });
   await slot('Aether & The Pulse').getByRole('button', { name: 'Adaugă' }).click();
   await expect(page.getByText('Ai suprapuneri în program')).toHaveCount(0);
   await slot('Subzero Protocol').getByRole('button', { name: 'Adaugă' }).click();

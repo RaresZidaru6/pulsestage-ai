@@ -2,7 +2,7 @@
 
 ## 1. Contracte de ecran (frontend-engineer, primul)
 - [ ] 1.1 `*.types.ts` pentru Now, Chat, Map, Lineup, Onboarding, Help (props ale view-urilor)
-- [ ] 1.2 Containerele care leagă datele existente (`useLiveState`, alocare, ajutor, plan) de props
+- [x] 1.2 Containerele care leagă datele existente (`useLiveState`, alocare, ajutor, plan) de props
 
 ## 2. View-uri (ux-motion-designer, în paralel după 1.1)
 - [x] 2.1 NowScreen: „Urmează” cu countdown, „Cel mai liber acum”, butoane rapide, alerte
@@ -13,8 +13,8 @@
 - [x] 2.6 BottomNav cu 4 tab-uri și tranziții direcționale; setări cu Day/Night
 
 ## 3. Integrare (frontend-engineer)
-- [ ] 3.1 Înlocuiește UI-ul vechi în `App.tsx`; componentele vechi rămân în `src/legacy/` până trec testele, apoi rămân neimportate (nu se șterg)
-- [ ] 3.2 Lazy loading pentru hartă; verificarea bugetului de bundle
+- [x] 3.1 Înlocuiește UI-ul vechi în `App.tsx`; componentele vechi rămân în `src/legacy/` până trec testele, apoi rămân neimportate (nu se șterg)
+- [x] 3.2 Lazy loading pentru hartă; verificarea bugetului de bundle
 
 ## 4. Opțional (se taie primul dacă nu e timp)
 - [ ] 4.1 Confetti discret la „Plan complet fără suprapuneri”

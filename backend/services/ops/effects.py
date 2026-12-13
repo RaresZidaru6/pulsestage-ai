@@ -13,8 +13,12 @@ def _fid() -> str:
 
 
 def build_effects(rec: dict, zones_by_id: dict[str, dict], clock_min: int, seed: int, baseline_15: float | None = None,
-                  fid=_fid) -> tuple[list[dict], list[str]]:
-    """Efectele (pe zone) și descrierea lor pentru o recomandare aprobată."""
+                  fid=_fid, *, reality_compliance: float | None = None, penetration: float = 1.0) -> tuple[list[dict], list[str]]:
+    """Efectele (pe zone) și descrierea lor pentru o recomandare aprobată.
+
+    Doar simularea pasează `reality_compliance` (rata reală, 0..1) și `penetration` (0..1). Redirecționarea
+    reală = rata reală × penetrare; implicit (None, 1.0) reproduce exact comportamentul anterior.
+    """
     action = rec.get("action") or {}
     kind, zid = action.get("kind"), rec["zone_id"]
     out: list[dict] = []
@@ -23,7 +27,8 @@ def build_effects(rec: dict, zones_by_id: dict[str, dict], clock_min: int, seed:
     if kind == "redirect":
         dest = zones_by_id.get(action.get("to_zone_id"))
         full = action.get("full_delta_pct", action.get("delta_pct", 0))
-        true_c = hidden_compliance(seed)  # „realitatea” simulată; modelul folosește rata estimată
+        true_c = hidden_compliance(seed) if reality_compliance is None else reality_compliance
+        true_c *= penetration  # „realitatea” simulată; modelul folosește rata estimată
         dur = action.get("duration_min", 30)
         out.append({"id": fid(), "rec_id": rec["id"], "kind": "redirect", "role": "source", "zone_id": zid,
                     "delta_pct": action["delta_pct"], "sim_delta_pct": full * true_c, "full_delta_pct": full,

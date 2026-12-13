@@ -1,0 +1,56 @@
+/* Subtitrarea autopilotului („pe ecran”) și confirmarea resetului. Fără animații. */
+
+.ad-autopilot {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(760px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--ps-border);
+  background: var(--ps-surface);
+  color: var(--ps-text);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 35%);
+}
+
+.ad-autopilot--danger {
+  border-color: var(--ps-high, #c0392b);
+}
+
+.ad-autopilot__text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.ad-autopilot__ask {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--ps-text-muted);
+}
+
+.ad-autopilot__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ad-autopilot__actions .ad-btn {
+  min-height: 44px;
+}
+
+.ad-autopilot__note {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-border);
+  font-size: 14px;
+}

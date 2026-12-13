@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { IconButton } from './IconButton'
 import { useTransitions } from './motion'
+import { useT } from '../i18n'
 
 export interface SheetProps {
   open: boolean
@@ -36,6 +37,7 @@ export function Sheet({ open, onClose, title, description, children }: SheetProp
 
 function SheetPanel({ onClose, title, description, children }: Omit<SheetProps, 'open'>) {
   const t = useTransitions()
+  const { t: tr } = useT()
   const ref = useRef<HTMLDivElement>(null)
   const controls = useDragControls()
   const titleId = useId()
@@ -123,7 +125,7 @@ function SheetPanel({ onClose, title, description, children }: Omit<SheetProps, 
               <h2 id={titleId} className="ps-sheet__title">
                 {title}
               </h2>
-              <IconButton label="Închide" icon={<X size={22} />} onClick={onClose} onPointerDown={(event) => event.stopPropagation()} />
+              <IconButton label={tr('common.close')}icon={<X size={22} />} onClick={onClose} onPointerDown={(event) => event.stopPropagation()} />
             </div>
           </div>
           {description && (

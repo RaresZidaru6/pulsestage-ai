@@ -12,7 +12,9 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from app.store import StateStore, now_iso
+from services.push import notify_approved_announcement
 from services import scenarios
+from services.sources import ble_sim
 
 from . import config as C
 from .effects import build_effects, delayed_artist
@@ -162,8 +164,16 @@ def build_ctx(store: StateStore, clock_min: int | None = None) -> ForecastCtx:
         tr = trend.setdefault(z["id"], [])
         if not tr or tr[-1] != z.get("capacity_percent"):
             tr.append(float(z.get("capacity_percent", 0)))
+    # feed-ul sursei BLE simulate: istoricul snapshot-urilor (fără date => sursa e inactivă)
+    seed = get_seed(store)
+    feed: dict[str, dict[float, float]] = {}
+    for s in snaps:
+        if s.get("pct") is not None and s.get("clock_min") is not None:
+            feed.setdefault(s["zone_id"], {})[float(s["clock_min"])] = float(s["pct"])
+    ble = {zid: ble_sim.reading(sorted(feed.get(zid, {}).items()), zid, seed, t) for zid in ble_sim.ble_zone_ids(zones)}
     return ForecastCtx(
         zones=zones, lineup=store.list_lineup(), plans=store.list_plans(), effects=get_effects(store), clock_min=t,
+        seed=seed, ble=ble,
         bias={zid: v["bias"] for zid, v in cal["zones"].items()},
         mae={zid: v["mae_corrected"] for zid, v in cal["zones"].items()},
         trend={k: v[-3:] for k, v in trend.items()},
@@ -174,10 +184,12 @@ def build_ctx(store: StateStore, clock_min: int | None = None) -> ForecastCtx:
 
 def compute_forecasts(store: StateStore) -> dict[str, Any]:
     ctx = build_ctx(store)
+    ble_ids = ble_sim.ble_zone_ids(ctx.zones)
     return {
         "clock": fmt_clock(ctx.clock_min), "clock_min": ctx.clock_min, "generated_at": now_iso(),
         "horizons": list(C.HORIZONS), "zones": forecast_all(ctx),
         "calibration": calibration(store.list_forecast_log()),
+        "sources": [ble_sim.status(ble_ids, ctx.ble)] if ble_ids else [],
     }
 
 
@@ -390,6 +402,8 @@ def decide(store: StateStore, rec_id: str, decision: str, by: str = "organizator
         })
         store.append_event("decision.made", "admin", {
             "decision_id": dec["id"], "rec_id": rec_id, "decision": decision, "zone_id": rec["zone_id"], "title": rec["title"]})
+        if decision == "approved" and ann:  # anunț PUBLIC aprobat de un om → Web Push (niciodată pentru private)
+            notify_approved_announcement(store, {"title": rec["title"], "description": ann, "private": False})
         return dec
 
 

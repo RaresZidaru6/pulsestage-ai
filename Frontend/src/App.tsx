@@ -1,386 +1,329 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AlertLevel, ChatMessage, ChatResponsePayload, FestivalZone, ZoneName } from './data/mockFestival';
-import { FESTIVAL_ZONES, LINEUP_SLOTS, QUICK_PROMPTS, getMockConciergeReply } from './data/mockFestival';
-import type { LineupSlot, LiveIncident } from './lib/api';
-import { sendChat } from './lib/api';
-import type { StreamEvent } from './lib/api/types';
-import type { ConnectionState } from './lib/realtime';
-import { useLiveState } from './hooks/useLiveState';
-import { ToastStack, useToast } from './ui';
-import FestivalMap from './components/FestivalMap';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react'
+import { AppShellView } from './screens/AppShell.view'
+import type { AppTab } from './screens/AppShell.types'
+import type { ConnectionInfo, ZoneSnapshot } from './screens/common.types'
+import { Skeleton, ToastStack, useToast } from './ui'
+import { useNowMs } from './screens/useNow'
+import { useLiveState } from './hooks/useLiveState'
+import { useForecast } from './hooks/useForecast'
+import { usePrefs } from './hooks/usePrefs'
+import { usePlan } from './hooks/usePlan'
+import { useChat } from './hooks/useChat'
+import { InstallPrompt, OfflineBanner, registerServiceWorker, useOfflineQueue, useOfflineSnapshot, useOnlineStatus } from './lib/offline'
+import { useRoute } from './hooks/useRoute'
+import { useGroup } from './hooks/useGroup'
+import { useQueueTicket } from './hooks/useQueueTicket'
+import { tr } from './i18n'
+import type { StreamEvent, Artist, Incident } from './lib/api/types'
+import { NowContainer } from './containers/NowContainer'
+import { ChatContainer } from './containers/ChatContainer'
+import { LineupContainer } from './containers/LineupContainer'
+import { HelpContainer } from './containers/HelpContainer'
+import { SettingsContainer } from './containers/SettingsContainer'
+import { GroupContainer } from './containers/GroupContainer'
+import { OnboardingContainer } from './containers/OnboardingContainer'
+import {
+  toAlerts,
+  toNextSlot,
+  toOfficialMapProps,
+  toZoneFromForecast,
+  toZoneFromState,
+  toZoneOptions,
+} from './containers/mappers'
 
-type View = 'chat' | 'map' | 'lineup';
+// Harta se încarcă doar când e deschisă (bugetul de bundle).
+const MapContainer = lazy(() => import('./containers/MapContainer'))
 
-const ALERT_LABEL: Record<AlertLevel, string> = {
-  normal: 'Totul ok',
-  warning: 'Atenție',
-  critical: 'Urgent',
-};
-
-const toMinutes = (t: string): number => {
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
-
-const span = (s: LineupSlot): [number, number] => {
-  const a = toMinutes(s.startTime);
-  let b = toMinutes(s.endTime);
-  if (b <= a) b += 1440; // set care trece de miezul nopții
-  return [a, b];
-};
-
-const overlaps = (x: LineupSlot, y: LineupSlot): boolean => {
-  const [a1, a2] = span(x);
-  const [b1, b2] = span(y);
-  return a1 < b2 && b1 < a2;
-};
-
-const statusLabel = (s: LineupSlot): string =>
-  s.status === 'cancelled' ? 'Anulat' : s.status !== 'on_time' ? `Întârziat ${s.delayMinutes} min` : '';
-
-const nowLabel = (): string =>
-  new Date().toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
-
-// Date locale folosite doar până răspunde serverul (sau dacă nu răspunde deloc)
-const FALLBACK_LINEUP: LineupSlot[] = LINEUP_SLOTS.map((s) => ({
-  ...s,
-  status: 'on_time',
-  delayMinutes: 0,
-  isHeadliner: false,
-}));
+const NO_ARTISTS: ReadonlyArray<Artist> = []
+const NO_INCIDENTS: ReadonlyArray<Incident> = []
+const NO_SEEN: Readonly<Record<string, number>> = {}
+const NO_ZONES: ReadonlyArray<ZoneSnapshot> = []
 
 const vibrateCritical = (): void => {
-  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate([200, 100, 200]);
-};
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate([200, 100, 200])
+}
 
-const CONNECTION_LABEL = (c: ConnectionState, lastUpdated: number | null, now: number): string => {
-  if (c === 'live') return 'Live';
-  if (c === 'polling') return 'Live (polling)';
-  if (c === 'reconnecting') return 'Reconectare…';
-  if (lastUpdated === null) return 'Offline · date locale';
-  const m = Math.max(0, Math.floor((now - lastUpdated) / 60000));
-  return m < 1 ? 'Offline · acum <1 min' : `Offline · acum ${m} min`;
-};
+const secondsSince = (ms: number | null, nowMs: number): number => (ms === null ? 0 : Math.max(0, (nowMs - ms) / 1000))
 
 function AppInner() {
-  const toast = useToast();
-  const [view, setView] = useState<View>('chat');
-  const [userLocation, setUserLocation] = useState<ZoneName>('Bar Central');
-  const [selected, setSelected] = useState<ZoneName | null>(null);
-  const [input, setInput] = useState('');
-  const [typing, setTyping] = useState(false);
-  const [saved, setSaved] = useState<string[]>([]);
-  const [dismissed, setDismissed] = useState<string[]>([]);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      sender: 'ai',
-      text: 'Salut! Te ajut să găsești zonele libere, să te întâlnești cu prietenii și să nu ratezi concertele. Alege o întrebare sau scrie-mi.',
-      timestamp: nowLabel(),
-      alertLevel: 'normal',
-    },
-  ]);
-  const endRef = useRef<HTMLDivElement | null>(null);
+  const toast = useToast()
+  const prefs = usePrefs()
+  const [tab, setTab] = useState<AppTab>('now')
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null)
+  const [dismissed, setDismissed] = useState<ReadonlyArray<string>>([])
+  const [helpOpen, setHelpOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [seenAt, setSeenAt] = useState<Readonly<Record<string, number>>>(NO_SEEN)
+  const [groupOpen, setGroupOpen] = useState(false)
+  // Bonul de coadă: citit cât e vizibil tab-ul Acum; chemarea vine prin SSE (`queue.called`).
+  const queue = useQueueTicket({ active: tab === 'now' })
+  const { onCalled: onQueueCalled } = queue
 
-  // Date live: stare initială + SSE (cu polling ca rezervă); toast + vibrație la incident critic
+  // Date live: SSE cu polling de rezervă. Alertă critică → toast + vibrație; chemare la coadă → același tratament.
   const onLiveEvent = useCallback(
     (e: StreamEvent) => {
-      if (e.type !== 'incident.published' || e.data.severity !== 'critical') return;
-      vibrateCritical();
-      const title = typeof e.data.title === 'string' ? e.data.title : 'Alertă critică';
-      const description = typeof e.data.description === 'string' ? e.data.description : undefined;
-      toast.push({ title, description, tone: 'critical' });
-    },
-    [toast],
-  );
-  const live = useLiveState({ audience: 'public', onEvent: onLiveEvent });
-  const zones: FestivalZone[] = live.state && live.state.zones.length > 0 ? live.state.zones : FESTIVAL_ZONES;
-  const lineup: LineupSlot[] = live.state?.lineup ?? FALLBACK_LINEUP;
-  const incidents: LiveIncident[] = live.state?.incidents ?? [];
-  const online = live.connection === 'live' || live.connection === 'polling';
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (live.connection !== 'offline') return;
-    const tick = () => setNow(Date.now());
-    const first = window.setTimeout(tick, 0);
-    const id = window.setInterval(tick, 15000);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(id);
-    };
-  }, [live.connection]);
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, typing]);
-
-  const savedSlots = useMemo(
-    () => lineup.filter((s) => saved.includes(s.id) && s.status !== 'cancelled'),
-    [lineup, saved],
-  );
-
-  const conflicts = useMemo(() => {
-    const pairs: [LineupSlot, LineupSlot][] = [];
-    for (let i = 0; i < savedSlots.length; i++) {
-      for (let j = i + 1; j < savedSlots.length; j++) {
-        if (overlaps(savedSlots[i], savedSlots[j])) pairs.push([savedSlots[i], savedSlots[j]]);
+      if (e.type === 'queue.called') {
+        const number = onQueueCalled(e.data)
+        if (number === null) return
+        vibrateCritical()
+        toast.push({ title: tr('queue.calledTitle'), description: tr('queue.calledToast', { n: number }), tone: 'success' })
+        return
       }
+      if (e.type !== 'incident.published' || e.data.severity !== 'critical') return
+      vibrateCritical()
+      const title = typeof e.data.title === 'string' ? e.data.title : tr('app.criticalFallback')
+      const description = typeof e.data.description === 'string' ? e.data.description : undefined
+      toast.push({ title, description, tone: 'critical' })
+    },
+    [toast, onQueueCalled],
+  )
+  // Grupul de prieteni: punctul de întâlnire apare pe hartă; citirile periodice rulează doar cu sheet-ul deschis.
+  const group = useGroup({ active: groupOpen })
+  const live = useLiveState({ audience: 'public', onEvent: onLiveEvent })
+  const forecast = useForecast(live.lastUpdated)
+  const nowMs = useNowMs(5000)
+
+  // Fără semnal: ultima stare și prognoza salvate local (IndexedDB) cu vechimea lor.
+  const browserOnline = useOnlineStatus()
+  const cache = useOfflineSnapshot({ state: live.raw, stateAt: live.lastUpdated, forecast: forecast.data, forecastAt: forecast.fetchedAt })
+  const offlineNow = !browserOnline || live.connection === 'offline'
+  const rawState = live.raw ?? cache.state
+  const rawStateAt = live.raw ? live.lastUpdated : cache.stateAt
+  const forecastData = forecast.data ?? cache.forecast
+  const forecastAt = forecast.data ? forecast.fetchedAt : cache.forecastAt
+
+  const rawArtists = rawState?.lineup ?? NO_ARTISTS
+  const rawIncidents = rawState?.incidents ?? NO_INCIDENTS
+  const stageNames = useMemo(() => new Map((rawState?.zones ?? []).map((z) => [z.id, z.name])), [rawState])
+
+  const zones = useMemo<ReadonlyArray<ZoneSnapshot>>(() => {
+    if (forecastData) {
+      const age = secondsSince(forecastAt, nowMs)
+      return forecastData.zones.map((z) => toZoneFromForecast(z, age))
     }
-    return pairs;
-  }, [savedSlots]);
-
-  const conflictIds = new Set(conflicts.flat().map((s) => s.id));
-
-  const toasts = incidents
-    .filter((i) => i.level !== 'normal' && !dismissed.includes(i.id))
-    .sort((a, b) => (a.level === 'critical' ? -1 : 0) - (b.level === 'critical' ? -1 : 0))
-    .slice(0, 2);
-
-  const mapAlerts = incidents
-    .filter((i) => i.zone && i.level !== 'normal')
-    .map((i) => ({ zone: i.zone as ZoneName, level: i.level }));
-
-  const showOnMap = (zone: ZoneName) => {
-    setSelected(zone);
-    setView('map');
-  };
-
-  const send = async (raw: string) => {
-    const text = raw.trim();
-    if (!text || typing) return;
-    setMessages((prev) => [
-      ...prev,
-      { id: `u-${Date.now()}`, sender: 'user', text, timestamp: nowLabel() },
-    ]);
-    setInput('');
-    setTyping(true);
-    let res: ChatResponsePayload;
-    try {
-      res = await sendChat(text, userLocation);
-    } catch {
-      res = getMockConciergeReply(text, userLocation); // rezervă dacă serverul nu răspunde
+    if (rawState) {
+      const age = secondsSince(rawStateAt, nowMs)
+      return rawState.zones.map((z) => toZoneFromState(z, age))
     }
-    setMessages((prev) => [
-      ...prev,
-      {
-        id: `a-${Date.now()}`,
-        sender: 'ai',
-        text: res.reply,
-        timestamp: nowLabel(),
-        highlightZone: res.highlight_zone ?? null,
-        cards: res.cards,
-        alertLevel: res.alert_level ?? 'normal',
-      },
-    ]);
-    if (res.highlight_zone) setSelected(res.highlight_zone);
-    setTyping(false);
-  };
+    return NO_ZONES
+  }, [forecastData, forecastAt, rawState, rawStateAt, nowMs])
 
-  const toggleSlot = (id: string) =>
-    setSaved((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const zoneOptions = useMemo(() => toZoneOptions(zones), [zones])
+  // Zona e aleasă manual (fără GPS); implicit prima zonă disponibilă.
+  const locationId = prefs.locationId ?? zones[0]?.id ?? null
+
+  const plan = usePlan(locationId)
+  const chat = useChat(locationId)
+  const onRouteError = useCallback((message: string) => toast.push({ title: message, tone: 'warning' }), [toast])
+  const route = useRoute(locationId, onRouteError)
+  const routeAgeSec = secondsSince(route.fetchedAt, nowMs)
+
+  // Momentul la care fiecare incident a ajuns pe ecran (vechimea afișată).
+  useEffect(() => {
+    setSeenAt((prev) => {
+      let changed = false
+      const next: Record<string, number> = { ...prev }
+      for (const i of rawIncidents) {
+        const id = String(i.id)
+        if (next[id] === undefined) {
+          next[id] = Date.now()
+          changed = true
+        }
+      }
+      return changed ? next : prev
+    })
+  }, [rawIncidents])
+
+  const alerts = useMemo(
+    () => toAlerts(rawIncidents, seenAt, nowMs).filter((a) => !dismissed.includes(a.id)),
+    [rawIncidents, seenAt, nowMs, dismissed],
+  )
+
+  const noData = rawState === null && forecastData === null
+  const loading = noData && live.connection !== 'offline'
+  const offline = noData && live.connection === 'offline'
+
+  const connection: ConnectionInfo = { state: live.connection, ageSec: secondsSince(rawStateAt, nowMs) }
+  const clockMin = forecastData?.clock_min ?? null
+  const nextSlot = useMemo(
+    () => toNextSlot(rawArtists, plan.savedIds, clockMin, forecastAt, stageNames),
+    [rawArtists, plan.savedIds, clockMin, forecastAt, stageNames],
+  )
+
+  const official = useMemo(() => {
+    if (prefs.mapVariant !== 'official' || !live.state) return null
+    return toOfficialMapProps({
+      zones: live.state.zones,
+      incidents: live.state.incidents.map((i) => ({ zone: i.zone, level: i.level })),
+      userZoneId: locationId,
+      selectedZoneId,
+      onSelectZone: setSelectedZoneId,
+      onSetLocation: prefs.setLocationId,
+    })
+  }, [prefs.mapVariant, prefs.setLocationId, live.state, locationId, selectedZoneId])
+
+  const showOnMap = useCallback((zoneId: string) => {
+    setSelectedZoneId(zoneId)
+    setTab('map')
+  }, [])
+
+  const showRoute = useCallback(
+    (zoneId: string) => {
+      route.show(zoneId)
+      setTab('map')
+    },
+    [route],
+  )
+
+  const dismissAlert = useCallback((id: string) => setDismissed((d) => [...d, id]), [])
+  const savedCount = plan.savedIds.length
+  const { setOnboardingDone, setLocationId, setMapVariant } = prefs
+  const { setConsent } = plan
+  const replayOnboarding = useCallback(() => {
+    setSettingsOpen(false)
+    setOnboardingDone(false)
+  }, [setOnboardingDone])
+
+  // Coada offline: planul și cererile de ajutor făcute fără semnal pleacă la reconectare.
+  const onHelpDelivered = useCallback(
+    (count: number) =>
+      toast.push({
+        title: tr('app.helpDeliveredTitle'),
+        description: count === 1 ? tr('app.helpDeliveredOne') : tr('app.helpDeliveredMany', { n: count }),
+        tone: 'success',
+      }),
+    [toast],
+  )
+  useOfflineQueue({
+    online: !offlineNow,
+    clientId: plan.clientId,
+    consent: plan.consent,
+    slotIds: plan.savedIds,
+    zoneId: locationId,
+    onHelpDelivered,
+  })
+
+  // Versiune nouă a aplicației (service worker): doar un toast, utilizatorul decide când reîncarcă.
+  useEffect(() => {
+    registerServiceWorker(() =>
+      toast.push({ title: tr('app.updateTitle'), description: tr('app.updateText'), tone: 'info' }),
+    )
+  }, [toast])
+
+  if (!prefs.onboardingDone) {
+    return (
+      <OnboardingContainer
+        zones={zoneOptions}
+        locationId={locationId}
+        onSelectZone={setLocationId}
+        consent={plan.consent}
+        onConsentChange={setConsent}
+        onFinish={() => setOnboardingDone(true)}
+      />
+    )
+  }
+
+  const screen =
+    tab === 'now' ? (
+      <NowContainer
+        loading={loading}
+        offline={offline}
+        zones={zones}
+        locationId={locationId}
+        clientId={plan.clientId}
+        nextSlot={nextSlot}
+        alertCount={alerts.length}
+        nowMs={nowMs}
+        queue={queue}
+        onShowRoute={showRoute}
+        onOpenZone={showOnMap}
+        onOpenLineup={() => setTab('lineup')}
+        onOpenGroup={() => setGroupOpen(true)}
+        onRetry={live.refresh}
+      />
+    ) : tab === 'chat' ? (
+      <ChatContainer
+        chat={chat}
+        onShowOnMap={showOnMap}
+        offline={offlineNow}
+        zones={zones}
+        artists={rawArtists}
+        clock={forecastData?.clock ?? null}
+        ageMin={rawStateAt === null ? null : secondsSince(rawStateAt, nowMs) / 60}
+      />
+    ) : tab === 'map' ? (
+      <Suspense fallback={<Skeleton height={320} />}>
+        <MapContainer
+          loading={loading}
+          zones={zones}
+          alerts={alerts}
+          selectedZoneId={selectedZoneId}
+          locationId={locationId}
+          route={route}
+          routeAgeSec={routeAgeSec}
+          variant={prefs.mapVariant}
+          onVariantChange={setMapVariant}
+          onSelectZone={setSelectedZoneId}
+          onSetLocation={setLocationId}
+          updatedAgoSec={secondsSince(forecastAt ?? rawStateAt, nowMs)}
+          official={official}
+          meetingZoneId={group.meetingZoneId}
+        />
+      </Suspense>
+    ) : (
+      <LineupContainer
+        loading={loading}
+        artists={rawArtists}
+        stageNames={stageNames}
+        savedIds={plan.savedIds}
+        onToggleSlot={plan.toggleSlot}
+        onShowOnMap={showOnMap}
+      />
+    )
 
   return (
-    <div className="app" data-view={view}>
-      <header className="top">
-        <div className="brand">
-          <span className="logo" aria-hidden="true">P</span>
-          <div>
-            <h1>PulseStage</h1>
-            <p>
-              <span className={`dot ${online ? 'on' : ''}`} />
-              {CONNECTION_LABEL(live.connection, live.lastUpdated, now)}
-            </p>
-          </div>
-        </div>
-        <label className="where">
-          <span>Ești la</span>
-          <select value={userLocation} onChange={(e) => setUserLocation(e.target.value as ZoneName)}>
-            {FESTIVAL_ZONES.map((z) => (
-              <option key={z.id} value={z.name}>{z.name}</option>
-            ))}
-          </select>
-        </label>
-      </header>
+    <>
+      <OfflineBanner active={offlineNow} savedAt={rawStateAt} nowMs={nowMs} />
+      <AppShellView
+        tab={tab}
+        onTabChange={setTab}
+        connection={connection}
+        alerts={alerts}
+        onDismissAlert={dismissAlert}
+        onAlertShowOnMap={showOnMap}
+        locations={zoneOptions}
+        locationId={locationId ?? ''}
+        onLocationChange={setLocationId}
+        onOpenHelp={() => setHelpOpen(true)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        badges={savedCount > 0 ? { lineup: savedCount } : undefined}
+      >
+        {screen}
+      </AppShellView>
 
-      {toasts.length > 0 && (
-        <div className="toasts" role="alert">
-          {toasts.map((t) => (
-            <div key={t.id} className={`toast ${t.level}`}>
-              <div>
-                <strong>{t.title}</strong>
-                {t.description && <small>{t.description}</small>}
-              </div>
-              <div className="toast-actions">
-                {t.zone && (
-                  <button type="button" className="btn small ghost" onClick={() => showOnMap(t.zone as ZoneName)}>
-                    Pe hartă
-                  </button>
-                )}
-                <button type="button" className="x" aria-label="Închide" onClick={() => setDismissed((d) => [...d, t.id])}>
-                  ×
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <main className="layout">
-        {/* HARTĂ */}
-        <section className="map-col" aria-label="Harta festivalului">
-          <FestivalMap
-            zones={zones}
-            alerts={mapAlerts}
-            userLocation={userLocation}
-            selected={selected}
-            onSelect={setSelected}
-            onSetLocation={setUserLocation}
-          />
-        </section>
-
-        {/* CONCIERGE */}
-        <section className="panel chat" aria-label="Asistent">
-          <div className="messages">
-            {messages.map((m) => (
-              <div key={m.id} className={`msg ${m.sender}`}>
-                {m.sender === 'ai' && m.alertLevel && m.alertLevel !== 'normal' && (
-                  <span className={`alert ${m.alertLevel}`}>{ALERT_LABEL[m.alertLevel]}</span>
-                )}
-                <p>{m.text}</p>
-                {m.cards && m.cards.length > 0 && (
-                  <div className="cards">
-                    {m.cards.map((c, i) => (
-                      <div key={`${c.title}-${i}`} className="card">
-                        <div>
-                          <strong>{c.title}</strong>
-                          <small>{c.subtitle}</small>
-                        </div>
-                        <div className="card-actions">
-                          {c.badge && <span className="badge">{c.badge}</span>}
-                          {c.zone && (
-                            <button type="button" className="btn small" onClick={() => showOnMap(c.zone as ZoneName)}>
-                              Pe hartă
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {m.highlightZone && !m.cards?.some((c) => c.zone) && (
-                  <button type="button" className="btn small" onClick={() => showOnMap(m.highlightZone as ZoneName)}>
-                    Vezi pe hartă
-                  </button>
-                )}
-                <time>{m.timestamp}</time>
-              </div>
-            ))}
-            {typing && (
-              <div className="msg ai typing" aria-label="Se scrie">
-                <span /><span /><span />
-              </div>
-            )}
-            <div ref={endRef} />
-          </div>
-
-          <div className="quick">
-            {QUICK_PROMPTS.map((q) => (
-              <button key={q} type="button" onClick={() => void send(q)}>{q}</button>
-            ))}
-          </div>
-
-          <form
-            className="composer"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send(input);
-            }}
-          >
-            <input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Scrie ce ai nevoie…"
-              aria-label="Mesaj"
-            />
-            <button type="submit" className="btn" disabled={!input.trim() || typing}>Trimite</button>
-          </form>
-        </section>
-
-        {/* LINEUP */}
-        <section className="panel lineup" aria-label="Programul meu">
-          <div className="lineup-scroll">
-            <h2>Programul de sâmbătă</h2>
-            <p className="meta">Adaugă concertele dorite. Te avertizăm dacă se suprapun.</p>
-
-            {conflicts.length > 0 && (
-              <div className="conflict" role="alert">
-                <strong>Ai suprapuneri în program</strong>
-                {conflicts.map(([a, b]) => (
-                  <p key={a.id + b.id}>
-                    {a.artist} ({a.startTime}–{a.endTime}) se suprapune cu {b.artist} ({b.startTime}–{b.endTime}). Alege unul dintre ele.
-                  </p>
-                ))}
-              </div>
-            )}
-
-            <ul className="slots">
-              {lineup.map((s) => {
-                const isSaved = saved.includes(s.id);
-                const label = statusLabel(s);
-                return (
-                  <li
-                    key={s.id}
-                    className={`slot ${isSaved ? 'saved' : ''} ${conflictIds.has(s.id) ? 'clash' : ''}`}
-                  >
-                    <div className="time">
-                      <b>{s.startTime}</b>
-                      <span>{s.endTime}</span>
-                    </div>
-                    <div className="info">
-                      <strong>{s.artist}</strong>
-                      <small>{s.genre}</small>
-                      {label && (
-                        <span className={`alert ${s.status === 'delayed_15m' ? 'warning' : 'critical'}`}>{label}</span>
-                      )}
-                      <button type="button" className="link" onClick={() => showOnMap(s.stage)}>
-                        {s.stage} · vezi pe hartă
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      className={`btn small ${isSaved ? 'ghost' : ''}`}
-                      disabled={s.status === 'cancelled' && !isSaved}
-                      onClick={() => toggleSlot(s.id)}
-                    >
-                      {isSaved ? 'Scoate' : 'Adaugă'}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-
-            <p className="meta">
-              {savedSlots.length === 0
-                ? 'Nu ai adăugat niciun concert încă.'
-                : `${savedSlots.length} concerte în programul tău.`}
-            </p>
-          </div>
-        </section>
-      </main>
-
-      <nav className="nav" aria-label="Navigare">
-        <button type="button" className={view === 'chat' ? 'on' : ''} onClick={() => setView('chat')}>
-          Asistent
-        </button>
-        <button type="button" className={`tab-map ${view === 'map' ? 'on' : ''}`} onClick={() => setView('map')}>
-          Hartă
-        </button>
-        <button type="button" className={view === 'lineup' ? 'on' : ''} onClick={() => setView('lineup')}>
-          Program{saved.length > 0 ? ` (${saved.length})` : ''}
-        </button>
-      </nav>
-    </div>
-  );
+      <HelpContainer
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        zoneId={locationId}
+        zoneName={zones.find((z) => z.id === locationId)?.name ?? tr('app.zoneFallback')}
+        offline={offlineNow}
+      />
+      <SettingsContainer
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        mapVariant={prefs.mapVariant}
+        onMapVariantChange={setMapVariant}
+        consent={plan.consent}
+        onConsentChange={setConsent}
+        zones={zoneOptions}
+        locationId={locationId}
+        onLocationChange={setLocationId}
+        onReplayOnboarding={replayOnboarding}
+      />
+      <GroupContainer open={groupOpen} onClose={() => setGroupOpen(false)} group={group} zones={zones} />
+      <InstallPrompt />
+    </>
+  )
 }
 
 export default function App() {
@@ -388,5 +331,5 @@ export default function App() {
     <ToastStack>
       <AppInner />
     </ToastStack>
-  );
+  )
 }

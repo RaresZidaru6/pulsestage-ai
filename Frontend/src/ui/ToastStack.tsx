@@ -7,6 +7,7 @@ import { IconButton } from './IconButton'
 import { haptic, useReduced, useTransitions } from './motion'
 import { ToastContext, type ToastApi, type ToastInput, type ToastTone } from './toastContext'
 import { cx } from './cx'
+import { useT } from '../i18n'
 
 interface ToastItem extends ToastInput {
   id: string
@@ -32,6 +33,7 @@ export function ToastStack({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([])
   const counter = useRef(0)
   const reduced = useReduced()
+  const { t: tr } = useT()
 
   const dismiss = useCallback((id: string) => setItems((list) => list.filter((item) => item.id !== id)), [])
   const clear = useCallback(() => setItems([]), [])
@@ -55,7 +57,7 @@ export function ToastStack({ children }: { children: ReactNode }) {
       {typeof document !== 'undefined' &&
         createPortal(
           <div className="ps-ui">
-            <ul className="ps-toasts" aria-label="Notificări">
+            <ul className="ps-toasts" aria-label={tr('toast.region')}>
               <AnimatePresence mode="popLayout" initial={false}>
                 {items.map((item) => (
                   <ToastCard key={item.id} item={item} onDismiss={dismiss} />
@@ -70,6 +72,7 @@ export function ToastStack({ children }: { children: ReactNode }) {
 }
 
 function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: string) => void }) {
+  const { t: tr } = useT()
   const t = useTransitions()
   const { id, tone, duration } = item
   const ms = duration ?? (tone === 'critical' ? 8000 : 5000)
@@ -115,7 +118,7 @@ function ToastCard({ item, onDismiss }: { item: ToastItem; onDismiss: (id: strin
           </Button>
         )}
       </div>
-      <IconButton label="Închide notificarea" icon={<X size={18} />} onClick={() => onDismiss(id)} />
+      <IconButton label={tr('toast.close')}icon={<X size={18} />} onClick={() => onDismiss(id)} />
     </m.li>
   )
 }

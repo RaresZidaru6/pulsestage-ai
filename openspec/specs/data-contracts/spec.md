@@ -124,3 +124,16 @@ Evenimentele din stream SHALL avea forma de mai jos, cu `id` strict crescător �
 #### Scenario: Audiență
 - **WHEN** se emite `help.created`
 - **THEN** evenimentul ajunge doar la abonații `audience=admin`
+
+## Adăugiri v2 (aditive, opționale)
+
+Toate câmpurile de mai jos sunt noi și opționale; clienții vechi nu se schimbă.
+
+- `ZoneForecast` (`/api/forecast`): `now_low`, `now_high` (interval pentru `now_pct`, aceeași logică de lărgire ca la prognoză), `critical_pct` (pragul critic al zonei, în %), `wait_low`, `wait_high` (interval pentru `wait_time_minutes`; `null` dacă zona nu are așteptare).
+- `ForecastOut`: `sources` (listă, implicit `[]`), cu surse suplimentare ex. `{"id":"ble_sim","kind":"ble_sim","simulated":true,"status":"activ|parțial|inactiv",...}`.
+- `DataSource` (`/api/admin/ops`): `kind` acceptă și `"ble_sim"`; câmp nou `simulated` (opțional).
+- `POST /api/help`: `zone_id` devine **opțional** (fără el cererea e „zonă nepartajată": fără dispecerat, fără ETA, incident privat). Răspunsul are `eta_low`, `eta_high` (interval ETA, `null` fără estimare) alături de `eta_minutes`; `zone_id` și `zone` pot fi `null`.
+- `POST /api/admin/simulate`: `include_timeline` (implicit `false`). Dacă e `true`, răspunsul are `timeline: {"without": [...], "with": [...]}`, un pas la 5 min: `{clock_min, clock, zones: {zone_id: pct}, decisions: [...]}`.
+- `POST /api/admin/simulate` (parametri opționali, implicit = comportamentul anterior): `penetration` (0..1, implicit `1.0`; redirecționarea reală = rată reală × penetrare), `compliance` (0..1 sau `null`; `null` = rata ascunsă din seed), `explorer_compliance_uplift` (0..0,3, implicit `0`; IPOTEZĂ, adăugată ratei reale).
+- `POST /api/admin/simulate`: răspunsul are `params: {penetration, compliance, explorer_compliance_uplift, assumptions: [...]}`. `without`, `with`, `delta`, `assumptions` sunt opționale (lipsesc în modul `penetrations`).
+- `POST /api/admin/simulate`: `penetrations` (listă 1..5 de valori 0..1; nu se combină cu `include_timeline`). Răspuns: `{seed, start_clock, duration_min, params, assumptions, penetration_sweep: [{penetration, minutes_critical_without, minutes_critical_with, effect_minutes_critical, effect_person_minutes_over_critical}]}`, fără timeline și fără `without/with/delta`. Determinist (aceeași sămânță).

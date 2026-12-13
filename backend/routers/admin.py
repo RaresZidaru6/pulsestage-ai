@@ -10,6 +10,7 @@ from fastapi.responses import PlainTextResponse
 from app.ratelimit import rate_limit
 from app.security import check_pin, issue_token, require_admin
 from app.store import StateStore, now_iso
+from db.export import build_export
 from routers.public import get_store, ops_http, public_state
 from schemas.models import (
     DecisionLog, IncidentCreatePayload, IncidentOk, LoginRequest, LoginResponse, Recommendation, SimulatorTickPayload,
@@ -105,6 +106,11 @@ def admin_reset(store: StateStore = Depends(get_store)):
     store.reset()
     store.append_event("state.reset", "public", {"at": now_iso()})
     return {"ok": True, "state": store.get_state()}
+
+
+@router.get("/api/admin/export", tags=["Admin"], summary="Export agregat (fără planuri individuale și fără cereri de ajutor)")
+def admin_export(store: StateStore = Depends(get_store)) -> dict:
+    return build_export(store)
 
 
 # ---------------------------------------------------------------- motor operațional
@@ -220,7 +226,13 @@ def post_simulate(payload: SimulatePayload, store: StateStore = Depends(get_stor
     start = engine.get_clock_min(store)
     if payload.start == "saturated":
         zones = simulate.saturated_start(zones)
-    result = simulate.compare(zones, lineup, payload.seed, start, payload.duration_min)
+    if payload.penetrations is not None:  # „efect vs penetrare”: nu scrie ultima simulare
+        return simulate.penetration_sweep(zones, lineup, payload.seed, start, payload.duration_min, payload.penetrations,
+                                          compliance=payload.compliance,
+                                          explorer_compliance_uplift=payload.explorer_compliance_uplift)
+    result = simulate.compare(zones, lineup, payload.seed, start, payload.duration_min, payload.include_timeline,
+                              penetration=payload.penetration, compliance=payload.compliance,
+                              explorer_compliance_uplift=payload.explorer_compliance_uplift)
     store.set_meta("_ops.last_sim", json.dumps(result, ensure_ascii=False))
     return result
 

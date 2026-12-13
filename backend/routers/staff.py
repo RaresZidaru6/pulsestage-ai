@@ -6,14 +6,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, Query
+from fastapi import Path as PathParam
 from fastapi.responses import FileResponse, PlainTextResponse
 
 from app.security import require_staff
 from app.settings import BASE_DIR
 from app.store import StateStore
 from routers.public import get_store, ops_http
+from schemas.queue import QueueAdvanceOut
 from schemas.staff import AckOut, AckPayload, CountOut, CountPayload, ReportOut, ReportPayload, TaskOut
+from services import queue as queue_svc
 from services import staff as svc
 from services.ops.engine import OpsError
 
@@ -57,6 +62,18 @@ def get_tasks(
 def ack_task(task_id: str, payload: AckPayload | None = None, store: StateStore = Depends(get_store)) -> dict:
     try:
         return svc.confirm_task(store, task_id, by=(payload.by if payload else "staff"))
+    except OpsError as exc:
+        raise ops_http(exc) from exc
+
+
+@router.post(
+    "/queue/{zone_id}/advance", response_model=QueueAdvanceOut, tags=["Staff"],
+    summary="Cheamă următorul bon din coada zonei de mâncare („Următorul”)", dependencies=_AUTH,
+)
+def advance_queue(zone_id: Annotated[str, PathParam(min_length=1, max_length=64)], store: StateStore = Depends(get_store)) -> dict:
+    """Cheamă bonul cu cel mai mic număr care așteaptă și emite `queue.called` (fără token)."""
+    try:
+        return queue_svc.call_next(store, zone_id)
     except OpsError as exc:
         raise ops_http(exc) from exc
 

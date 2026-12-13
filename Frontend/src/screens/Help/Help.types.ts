@@ -9,8 +9,9 @@ export interface HelpResultView {
   /** Momentul estimat al sosirii (epoch ms), pentru countdown. */
   etaAtMs: number
   etaMin: number
-  etaLow: number
-  etaHigh: number
+  /** Intervalul ETA; lipsa lui se afișează ca „–”. */
+  etaLow?: number
+  etaHigh?: number
 }
 
 export interface HelpSheetProps {

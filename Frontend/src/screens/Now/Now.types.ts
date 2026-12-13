@@ -1,4 +1,5 @@
-import type { OccupancyLevel, ZoneSnapshot } from '../common.types'
+import type { ExplorerBadgeView, OccupancyLevel, ZoneSnapshot } from '../common.types'
+import type { QueueCardProps } from '../Queue/Queue.types'
 
 /** Acțiunile rapide de alocare pe capacitate (`/api/allocate`). */
 export type QuickKind = 'food' | 'drinks' | 'toilets' | 'quiet'
@@ -33,8 +34,9 @@ export interface AllocationView {
   /** Zona alocată (cu ocupare, interval și vechime). */
   zone: ZoneSnapshot
   waitMin: number
-  waitLow: number
-  waitHigh: number
+  /** Intervalul așteptării; lipsa lui se afișează ca „–”. */
+  waitLow?: number
+  waitHigh?: number
   walkMin: number
   /** Motivul alocării, în română („are cea mai mică coadă; 2 min pe jos”). */
   reason?: string
@@ -63,4 +65,10 @@ export interface NowScreenProps {
   /** „Adaugă concerte” când nu există plan. */
   onOpenLineup: () => void
   onRetry?: () => void
+  /** Insigna Explorer (progres local). */
+  badge?: ExplorerBadgeView
+  /** Cardul „Coadă la mâncare”; lipsă dacă nu există zone de mâncare. */
+  queue?: QueueCardProps | null
+  /** „Grupul meu” → sheet-ul grupului. */
+  onOpenGroup?: () => void
 }

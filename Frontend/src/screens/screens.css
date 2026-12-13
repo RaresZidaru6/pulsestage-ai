@@ -148,3 +148,7 @@ select.ps-input { border-radius: var(--ps-radius-md); }
 .ps-help-code { display: flex; align-items: center; justify-content: center; gap: var(--ps-space-2); font-weight: 600; }
 .ps-help-eta { font-size: var(--ps-fs-2xl); font-weight: 700; margin: var(--ps-space-1) 0; }
 .ps-tl > div { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.ps-badge { display: flex; align-items: center; gap: var(--ps-space-3); padding: var(--ps-space-3); border-radius: var(--ps-radius-lg, 16px); background: var(--ps-surface, transparent); }
+.ps-badge__medal { display: grid; place-items: center; flex: 0 0 56px; height: 56px; border-radius: 999px; background: var(--ps-accent-soft, rgba(127, 127, 127, 0.15)); color: var(--ps-accent, currentColor); }
+.ps-badge__body { display: flex; flex-direction: column; gap: var(--ps-space-1); min-width: 0; flex: 1; }
+.ps-badge__name { font-weight: 700; margin: 0; }

@@ -1,9 +1,9 @@
 """Scheme Pydantic pentru motorul operațional (cereri și răspunsuri). Extind aditiv contractele."""
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from schemas.models import DecisionLog, Incident, Recommendation, ZoneForecast
 
@@ -36,6 +36,7 @@ class ForecastOut(_Out):
     horizons: list[int]
     zones: list[ZoneForecast]
     calibration: Calibration
+    sources: list[dict[str, Any]] = []  # Adăugiri v2: surse suplimentare (ex. BLE simulat), cu `simulated` și `status`
 
     model_config = ConfigDict(extra="allow", json_schema_extra={"examples": [{
         "clock": "20:15", "clock_min": 1215, "generated_at": "2026-08-15T20:15:03Z", "horizons": [15, 30, 60],
@@ -137,7 +138,7 @@ class PlanSummary(_Out):
 
 # ---------- ajutor ----------
 class HelpRequest(BaseModel):
-    zone_id: str = Field(max_length=64)
+    zone_id: str | None = Field(default=None, max_length=64, description="Opțional: fără zonă, cererea e „zonă nepartajată”.")
     kind: Literal["medical", "security", "other"] = "other"
     note: str | None = Field(default=None, max_length=200)
 
@@ -147,9 +148,11 @@ class HelpRequest(BaseModel):
 class HelpOut(_Out):
     ok: bool = True
     request_id: str
-    zone_id: str
+    zone_id: str | None = None
     zone: str | None = None
     eta_minutes: int | None = None
+    eta_low: int | None = None   # Adăugiri v2: intervalul ETA
+    eta_high: int | None = None
     message: str
 
 
@@ -157,8 +160,9 @@ class HelpOut(_Out):
 class DataSource(_Out):
     id: str
     label: str
-    kind: Literal["real", "simulated"]
+    kind: Literal["real", "simulated", "ble_sim"]
     status: str
+    simulated: bool | None = None  # Adăugiri v2
 
 
 class OpsOut(_Out):
@@ -226,18 +230,41 @@ class SimulatePayload(BaseModel):
     seed: int = Field(default=42, ge=0, le=2**31 - 1)
     duration_min: int = Field(default=150, ge=15, le=480)
     start: Literal["saturated", "current"] = "saturated"
+    include_timeline: bool = Field(default=False, description="Adaugă seria temporală (replay), ~un pas la 5 min.")
+    penetration: float = Field(default=1.0, ge=0, le=1,
+                               description="Adoptarea aplicației: redirecționarea reală = rată reală × penetrare. Implicit 1,0 = comportamentul anterior.")
+    compliance: float | None = Field(default=None, ge=0, le=1,
+                                     description="Rata reală de respectare a recomandărilor. Implicit (null): valoarea ascunsă din seed.")
+    explorer_compliance_uplift: float = Field(default=0.0, ge=0, le=0.3,
+                                              description="IPOTEZĂ: creșterea ratei reale de respectare (insigna de explorator). Implicit 0.")
+    penetrations: list[Annotated[float, Field(ge=0, le=1)]] | None = Field(
+        default=None, min_length=1, max_length=5,
+        description="Mod „efect vs penetrare”: o simulare per valoare (max 5), răspuns fără timeline și fără without/with.")
 
-    model_config = ConfigDict(json_schema_extra={"examples": [{"seed": 42, "duration_min": 150, "start": "saturated"}]})
+    @model_validator(mode="after")
+    def _no_timeline_in_sweep(self) -> "SimulatePayload":
+        if self.penetrations is not None and self.include_timeline:
+            raise ValueError("`include_timeline` nu se combină cu `penetrations`.")
+        return self
+
+    model_config = ConfigDict(json_schema_extra={"examples": [
+        {"seed": 42, "duration_min": 150, "start": "saturated"},
+        {"seed": 42, "duration_min": 120, "start": "saturated", "include_timeline": True},
+        {"seed": 42, "duration_min": 150, "start": "saturated", "compliance": 0.6, "penetrations": [0.1, 0.3, 0.5]}]})
 
 
 class SimulateOut(_Out):
     seed: int
     start_clock: str
     duration_min: int
-    without: dict[str, Any]
-    with_: dict[str, Any] = Field(alias="with")
-    delta: dict[str, Any]
-    assumptions: list[str]
+    # Absente în modul „penetrations” (de aceea opționale; serializarea le omite când lipsesc).
+    without: dict[str, Any] | None = None
+    with_: dict[str, Any] | None = Field(default=None, alias="with")
+    delta: dict[str, Any] | None = None
+    assumptions: list[str] | None = None
+    timeline: dict[str, list[dict[str, Any]]] | None = None  # Adăugiri v2: doar cu include_timeline
+    params: dict[str, Any] | None = None  # Adăugiri v2: penetration, compliance, explorer_compliance_uplift, assumptions
+    penetration_sweep: list[dict[str, Any]] | None = None  # Adăugiri v2: doar cu penetrations
 
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 

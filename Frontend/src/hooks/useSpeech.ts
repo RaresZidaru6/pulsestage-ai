@@ -7,6 +7,7 @@ import {
   speak as speakText,
   type Recognizer,
 } from '../lib/speech'
+import { getLang } from '../i18n'
 
 export interface UseSpeechResult {
   /** Recunoastere vocala disponibila (butonul de microfon se arata doar daca e true). */
@@ -51,11 +52,15 @@ export function useSpeech(): UseSpeechResult {
     setError(null)
     setTranscript('')
     recognizer.current?.abort()
-    const rec = createRecognizer({
-      onTranscript: (text) => setTranscript(text),
-      onError: (message) => setError(message),
-      onEnd: () => setListening(false),
-    })
+    // Recunoașterea urmează limba interfeței (RO implicit, EN dacă e aleasă).
+    const rec = createRecognizer(
+      {
+        onTranscript: (text) => setTranscript(text),
+        onError: (message) => setError(message),
+        onEnd: () => setListening(false),
+      },
+      getLang() === 'en' ? 'en-GB' : undefined,
+    )
     recognizer.current = rec
     if (!rec) return
     setListening(true)

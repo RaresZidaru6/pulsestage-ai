@@ -7,7 +7,9 @@ from pathlib import Path
 import pytest
 
 from db import SqliteStore
+from db.migrations import discover
 from db.export import build_export
+from db.migrations import discover
 
 DATA = Path(__file__).resolve().parents[3] / "data"
 METHODS = [
@@ -57,7 +59,7 @@ def test_get_state_shape_and_private_hidden(store):
     assert all(i["id"] != "p1" for i in st["incidents"])
     assert any(i["id"] == "p1" for i in store.list_incidents(include_private=True))
     assert st["meta"]["zones.map_dimensions"]["width"] == 1000
-    assert st["meta"]["schema_version"] == "1"
+    assert st["meta"]["schema_version"] == str(discover()[-1][0])  # ultima migrație aplicată
 
 
 def test_seed_idempotent_across_restarts_keeps_state(tmp_path):

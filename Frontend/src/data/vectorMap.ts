@@ -57,19 +57,35 @@ export const VECTOR_ZONES: Record<string, VectorZoneShape> = {
     path: 'M614 600 H686 A14 14 0 0 1 700 614 V686 A14 14 0 0 1 686 700 H614 A14 14 0 0 1 600 686 V614 A14 14 0 0 1 614 600 Z',
     detail: ['M650 625 V675 M625 650 H675'],
   },
+  food_court_sud: {
+    id: 'food_court_sud',
+    center: { x: 330, y: 560 },
+    path: 'M275 530 H385 A14 14 0 0 1 399 544 V576 A14 14 0 0 1 385 590 H275 A14 14 0 0 1 261 576 V544 A14 14 0 0 1 275 530 Z',
+    detail: ['M276 544 h28 v14 h-28 Z', 'M314 544 h28 v14 h-28 Z', 'M352 544 h28 v14 h-28 Z'],
+  },
+  gate_main: {
+    id: 'gate_main',
+    center: { x: 650, y: 720 },
+    path: 'M616 706 H684 A8 8 0 0 1 692 714 V726 A8 8 0 0 1 684 734 H616 A8 8 0 0 1 608 726 V714 A8 8 0 0 1 616 706 Z',
+    detail: ['M622 728 V712 Q650 698 678 712 V728'],
+  },
 }
 
 /** Căile dintre zone (graful pietonal desenat); aceeași formă ca graful din backend (perechi de `zone.id`). */
 export const VECTOR_LINKS: ReadonlyArray<readonly [string, string]> = [
-  ['main_stage', 'food_court_nord'],
   ['main_stage', 'bar_central'],
+  ['main_stage', 'food_court_nord'],
+  ['main_stage', 'gate_main'],
   ['main_stage', 'techno_tent'],
-  ['food_court_nord', 'chill_garden'],
-  ['food_court_nord', 'bar_central'],
-  ['chill_garden', 'bar_central'],
-  ['bar_central', 'techno_tent'],
-  ['bar_central', 'medical_point'],
+  ['techno_tent', 'bar_central'],
   ['techno_tent', 'medical_point'],
+  ['chill_garden', 'bar_central'],
+  ['chill_garden', 'food_court_nord'],
+  ['food_court_nord', 'food_court_sud'],
+  ['bar_central', 'food_court_sud'],
+  ['bar_central', 'gate_main'],
+  ['bar_central', 'medical_point'],
+  ['medical_point', 'gate_main'],
 ]
 
 /** Contur decorativ al terenului și intrarea (doar desen, nu zone de date). */

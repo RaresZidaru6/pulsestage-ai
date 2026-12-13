@@ -2,6 +2,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { Mic, Square } from 'lucide-react'
 import { cx } from '../../ui/cx'
 import { useTransitions } from '../../ui/motion'
+import { useT } from '../../i18n'
 import './MicButton.css'
 
 export interface MicButtonProps {
@@ -18,13 +19,15 @@ export interface MicButtonProps {
  */
 export function MicButton({ listening, onPress, disabled, className }: MicButtonProps) {
   const t = useTransitions()
+  const { t: tr } = useT()
+  const label = listening ? tr('mic.stop') : tr('mic.start')
   return (
     <m.button
       type="button"
       className={cx('ps-mic', listening && 'is-listening', className)}
       aria-pressed={listening}
-      aria-label={listening ? 'Oprește dictarea' : 'Dictează mesajul'}
-      title={listening ? 'Oprește dictarea' : 'Dictează mesajul'}
+      aria-label={label}
+      title={label}
       disabled={disabled}
       onClick={onPress}
       whileTap={disabled ? undefined : { scale: 0.92 }}

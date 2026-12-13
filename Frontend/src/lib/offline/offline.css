@@ -1,0 +1,94 @@
+/* Bannerul offline și promptul de instalare. Animații doar pe transform/opacity; respectă reduced motion. */
+.ps-offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  background: var(--ps-accent-tint);
+  color: var(--ps-text);
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--ps-border, rgb(0 0 0 / 0.12));
+  animation: ps-offline-in 240ms ease-out both;
+}
+
+.ps-offline-banner svg {
+  flex: none;
+}
+
+@keyframes ps-offline-in {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ps-install {
+  position: fixed;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  z-index: 45;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 16px;
+  background: var(--ps-surface, #fff);
+  color: var(--ps-text);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+  animation: ps-offline-in 240ms ease-out both;
+}
+
+.ps-install__text {
+  flex: 1 1 12rem;
+  margin: 0;
+}
+
+.ps-install__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ps-install__btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.875rem;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ps-install__btn--primary {
+  background: var(--ps-accent);
+  color: var(--ps-on-accent);
+}
+
+.ps-install__btn--ghost {
+  background: transparent;
+  color: var(--ps-text);
+  border-color: currentColor;
+}
+
+.ps-install__btn:focus-visible,
+.ps-offline-banner:focus-visible {
+  outline: 3px solid var(--ps-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-offline-banner,
+  .ps-install {
+    animation: none;
+  }
+}

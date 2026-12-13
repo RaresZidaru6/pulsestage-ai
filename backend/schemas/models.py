@@ -129,6 +129,12 @@ class ZoneForecast(_Contract):
     trend: list[float] = []
     updated_at: str
     forecast: list[ForecastPoint]
+    # Adăugiri v2 (opționale): intervalul valorii curente, pragul critic și intervalul de așteptare
+    now_low: float | None = None
+    now_high: float | None = None
+    critical_pct: float | None = None
+    wait_low: float | None = None
+    wait_high: float | None = None
 
 
 class Recommendation(_Contract):

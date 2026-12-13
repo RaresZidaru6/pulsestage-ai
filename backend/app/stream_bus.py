@@ -63,8 +63,7 @@ class StreamBus:
 
     # --- ciclu de viață ---
     def _latest_id(self) -> int:
-        events = self.store.list_events(0, None)
-        return int(events[-1]["id"]) if events else 0
+        return int(self.store.latest_event_id())
 
     async def start(self) -> None:
         loop = asyncio.get_running_loop()

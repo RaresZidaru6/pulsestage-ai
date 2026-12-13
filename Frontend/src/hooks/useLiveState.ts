@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchState, type LiveState } from '../lib/api'
-import type { StreamAudience, StreamEvent } from '../lib/api/types'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { fetchStateRaw, toLiveState, type LiveState } from '../lib/api'
+import type { StateResponse, StreamAudience, StreamEvent } from '../lib/api/types'
 import { createRealtime, type ConnectionState } from '../lib/realtime'
 
 export type { ConnectionState }
@@ -15,9 +15,13 @@ export interface UseLiveStateOptions {
 export interface LiveStateResult {
   /** Ultima stare cunoscuta; `null` pana la primul raspuns. */
   state: LiveState | null
+  /** Starea brută (contractele API), pentru containere; `null` până la primul răspuns. */
+  raw: StateResponse | null
   connection: ConnectionState
   /** Momentul (ms epoch) ultimei sincronizari reusite, `null` daca nu a reusit niciuna. */
   lastUpdated: number | null
+  /** Resincronizare manuală (ex. butonul „Reîncearcă”); erorile rămân tăcute. */
+  refresh: () => void
 }
 
 const REFRESH_DEBOUNCE_MS = 250
@@ -25,7 +29,8 @@ const REFRESH_DEBOUNCE_MS = 250
 const SAFETY_REFRESH_MS = 10_000
 
 export function useLiveState({ audience, token, onEvent }: UseLiveStateOptions): LiveStateResult {
-  const [state, setState] = useState<LiveState | null>(null)
+  const [raw, setRaw] = useState<StateResponse | null>(null)
+  const state = useMemo(() => (raw ? toLiveState(raw) : null), [raw])
   const [connection, setConnection] = useState<ConnectionState>('reconnecting')
   const [lastUpdated, setLastUpdated] = useState<number | null>(null)
   const onEventRef = useRef(onEvent)
@@ -34,9 +39,9 @@ export function useLiveState({ audience, token, onEvent }: UseLiveStateOptions):
     onEventRef.current = onEvent
   }, [onEvent])
 
-  const refresh = useCallback(async (): Promise<LiveState> => {
-    const next = await fetchState({ audience, token })
-    setState(next)
+  const refresh = useCallback(async (): Promise<StateResponse> => {
+    const next = await fetchStateRaw({ audience, token })
+    setRaw(next)
     setLastUpdated(Date.now())
     return next
   }, [audience, token])
@@ -81,5 +86,9 @@ export function useLiveState({ audience, token, onEvent }: UseLiveStateOptions):
     }
   }, [audience, token, refresh])
 
-  return { state, connection, lastUpdated }
+  const manualRefresh = useCallback(() => {
+    void refresh().catch(() => undefined)
+  }, [refresh])
+
+  return { state, raw, connection, lastUpdated, refresh: manualRefresh }
 }

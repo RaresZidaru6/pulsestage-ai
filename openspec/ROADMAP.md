@@ -94,3 +94,23 @@ NEINTEGRAT (lucru parțial, oprit; rămâne pe ramuri/worktree-uri locale în `.
 - `staff-app` frontend (`Frontend/staff.html`, `src/staff/`) — nefăcut.
 NEÎNCEPUT: Valul 2b (ble, groups, queue), Valul 3 (pwa, replay, push, i18n, badge, demo, e2e complet), Valul 4.
 Reluare: `/orchestrate continuă`, subagenți doar `model: haiku`.
+
+## Blocaj: scripts/start.ps1 (2026-12-13)
+Windows Defender a pus `scripts/start.ps1` (din `feat/demo-docs`, commit 918a88e) în carantină ca „virus/software nedorit”. Conținutul e benign (pornește backend + Vite local, health-check pe 127.0.0.1; probabil fals pozitiv din cauza `Start-Process` și `-ExecutionPolicy Bypass`). Nu l-am ocolit. Fișierul e în istoria Git (`git show feat/demo-docs:scripts/start.ps1`). Utilizatorul îl poate restaura din Windows Security → Protection history sau adăuga o excepție; până atunci rămâne neintegrat, iar `package.json` (`npm run demo`) și `scripts/start.sh` merg ca alternativă.
+
+## STARE FINALĂ (2026-12-13) — tot ce era planificat e integrat în `upgrade/v2`, cu excepțiile de mai jos
+Porți: pytest 234 verde · tsc/build/lint verzi · e2e 22 + scenarii/a11y/buget (QA: `--repeat-each=3` fără instabile) · OpenSpec 26/26 · bundle participant 157,8 kB gzip (< 250) · 313 chei i18n ro=en.
+INTEGRAT: Valurile 0, 1, 2, 2b (BLE sim, grup, coadă virtuală) și 3 (PWA offline, replay + slidere, push, i18n EN, insigna Explorer, /present + autopilot, demo docs, QA final).
+NU am rulat `openspec archive`: mai sunt sarcini deschise în change-uri (vezi mai jos); arhivarea ar însemna să declar terminat ceva neterminat.
+
+### Probleme cunoscute (de reparat)
+1. **Accesibilitate (axe, serious)**: color-contrast pe `.ps-btn--primary` (participant), `.ad-state--critical`, `.ad-prio--critical`, heatmap selectat (dashboard), `.st-option--on` și `.ps-btn` (staff); `list` pe `.ps-alerts__list`. Testul îngheață regulile cunoscute (orice regulă nouă pică).
+2. **Ctrl+K**: după o comandă `paletteOpen` rămâne true (Dashboard.tsx / CommandPalette.tsx): paleta nu se mai redeschide.
+3. **Ora contractată** în Program: afișează „ora contractată 22:30” în loc de 22:00 (`lineup.delayedFull`); idee: afișare `start_time_contracted` + `delay_minutes`.
+4. **Scenariul 2 din DEMO**: „alertă personală cu ora corectă” NU există (alerta e un incident general). `test.fixme`.
+5. **Setări**: intrarea în grup doar din „Acum”; butonul de push (`usePush`) neintegrat în Settings (add-web-push 2.1); fallback EN în backend la `lang=en` (add-i18n-en 2.2).
+6. **Replay**: 60 fps nemăsurat (add-simulation-replay 3.1); curba efect-vs-penetrare e aproape plată (modelul: penetrarea afectează doar redirecționările) — afișată onest cu notă.
+7. **Dashboard**: neparități legacy: „Toggle Delay” per artist și ștergerea unui incident din listă cer endpoint-uri noi (4.1).
+8. **Backend**: `MemoryStore.reset()` nu golește grupurile/bonurile; `/api/push/subscribe` fără rate limit; `/api/help` fără deduplicare pe server; `DEFAULT_PENETRATION`(0,10) vs penetrare 1,0 din simulare = două semantici.
+9. **Lighthouse PWA** neexecutat (pwa-offline 4.2); `scripts/start.ps1` blocat de antivirus (vezi mai sus), folosește `npm run demo`.
+10. Date: `gate_main` (3000 pers / 600 m²) atinge pragul critic la 60% — de recalibrat în `data/zones.json`.

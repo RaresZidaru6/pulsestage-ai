@@ -97,3 +97,7 @@ TRIAGE_RULES: list[tuple[str, str, tuple[str, ...]]] = [
     ("lost_and_found", "info", ("pierdut", "gasit", "portofel", "telefon", "chei", "geanta", "rucsac")),
 ]
 TRIAGE_DEDUP_MIN = 10
+
+# ETA de ajutor: intervalul în jurul estimării (factori aplicați la ETA, presupunere demo)
+HELP_ETA_LOW = 0.8
+HELP_ETA_HIGH = 1.3

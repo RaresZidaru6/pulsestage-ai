@@ -1,5 +1,7 @@
 /** Recunoastere si sinteza vocala (Web Speech API) cu feature detection; fara erori cand lipseste suportul. */
 
+import { tr, type MessageKey } from '../i18n'
+
 export const SPEECH_LANG = 'ro-RO'
 
 interface RecognitionAlternative {
@@ -46,17 +48,17 @@ export const isRecognitionSupported = (): boolean => recognitionCtor() !== null
 export const isSynthesisSupported = (): boolean =>
   typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
 
-const ERROR_MESSAGES: Record<string, string> = {
-  'not-allowed': 'Accesul la microfon nu este permis.',
-  'service-not-allowed': 'Recunoașterea vocală nu este permisă.',
-  'no-speech': 'Nu am auzit nimic. Încearcă din nou.',
-  'audio-capture': 'Nu am găsit niciun microfon.',
-  network: 'Recunoașterea vocală are nevoie de conexiune.',
-  'language-not-supported': 'Limba română nu este disponibilă pe acest dispozitiv.',
-}
+const ERROR_KEYS: Record<string, MessageKey> = {
+  'not-allowed': 'speech.notAllowed',
+  'service-not-allowed': 'speech.serviceNotAllowed',
+  'no-speech': 'speech.noSpeech',
+  'audio-capture': 'speech.audioCapture',
+  network: 'speech.network',
+  'language-not-supported': 'speech.languageUnsupported',
+};
 
-export const speechErrorMessage = (code: string): string =>
-  ERROR_MESSAGES[code] ?? 'Recunoașterea vocală a eșuat.'
+/** Mesaj de eroare în limba curentă; codurile necunoscute primesc mesajul generic. */
+export const speechErrorMessage = (code: string): string => tr(ERROR_KEYS[code] ?? 'speech.failed')
 
 export interface RecognizerHandlers {
   onTranscript: (text: string, isFinal: boolean) => void

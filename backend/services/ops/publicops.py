@@ -86,26 +86,40 @@ def plans_summary(plans: list[dict], lineup: list[dict]) -> dict[str, Any]:
 
 
 # ---------- ajutor discret ----------
-def create_help(store: StateStore, zone_id: str, kind: str, note: str | None) -> dict[str, Any]:
+def eta_interval(eta: int | None) -> tuple[int | None, int | None]:
+    """Interval ETA (minute) în jurul estimării; (None, None) dacă nu există estimare."""
+    if eta is None:
+        return None, None
+    return max(0, math.floor(eta * C.HELP_ETA_LOW)), math.ceil(eta * C.HELP_ETA_HIGH)
+
+
+def create_help(store: StateStore, zone_id: str | None, kind: str, note: str | None) -> dict[str, Any]:
     from .triage import dispatch_for  # evită import circular
 
+    zone_id = zone_id or None  # fără zonă: cerere „nepartajată" (fără dispecerat, fără ETA)
     with OPS_LOCK:
-        zone = store.get_zone(zone_id)
-        if zone is None:
-            raise OpsError(404, "Zona nu există.")
-        disp = dispatch_for(store, zone_id)
+        zone = None
+        if zone_id is not None:
+            zone = store.get_zone(zone_id)
+            if zone is None:
+                raise OpsError(404, "Zona nu există.")
+        zone_name = zone.get("name", zone_id) if zone else "zonă nepartajată"
+        disp = dispatch_for(store, zone_id) if zone_id else None
         eta = math.ceil(disp["eta_min"]) if disp and disp.get("eta_min") is not None else None
+        eta_lo, eta_hi = eta_interval(eta)
         safe_note = clean_text(note, 200)
         req = store.add_help_request({"kind": kind, "zone_id": zone_id, "note": safe_note, "status": "new", "eta_min": eta})
         itype = "medical" if kind == "medical" else ("security" if kind == "security" else "help_request")
         inc = store.add_incident({
             "id": new_id("inc"), "type": itype, "severity": "critical" if kind == "medical" else "warning",
-            "title": f"Cerere de ajutor ({kind}) la {zone.get('name', zone_id)}", "description": safe_note,
+            "title": f"Cerere de ajutor ({kind}) la {zone_name}", "description": safe_note,
             "affected_zone_id": zone_id, "timestamp": now_iso(), "resolved": False,
             "private": True, "source": "help", "triage": {"keywords": [], "reporter": "participant", "reports": 1,
                                                            "suggested_actions": [], "dispatch": disp},
         })
         store.append_event("help.created", "admin", {"help_id": req["id"], "incident_id": inc["id"], "zone_id": zone_id,
                                                       "kind": kind, "eta_min": eta})
-        return {"ok": True, "request_id": req["id"], "zone_id": zone_id, "zone": zone.get("name"), "eta_minutes": eta,
-                "message": "Cererea ta a ajuns la organizatori. Rămâi în zona aleasă; un membru al echipei ajunge la tine."}
+        return {"ok": True, "request_id": req["id"], "zone_id": zone_id, "zone": zone.get("name") if zone else None,
+                "eta_minutes": eta, "eta_low": eta_lo, "eta_high": eta_hi,
+                "message": ("Cererea ta a ajuns la organizatori. Rămâi în zona aleasă; un membru al echipei ajunge la tine."
+                            if zone_id else "Cererea ta a ajuns la organizatori. Alege o zonă ca să putem trimite ajutorul acolo.")}

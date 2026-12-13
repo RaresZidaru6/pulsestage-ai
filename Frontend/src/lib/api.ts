@@ -9,6 +9,7 @@ import type {
 } from '../data/mockFestival';
 import { FESTIVAL_ZONES } from '../data/mockFestival';
 import type { Artist, ChatResponse, StateResponse, Zone } from './api/types';
+import { tr } from '../i18n';
 
 export type * from './api/types';
 
@@ -35,7 +36,7 @@ export interface LiveState {
 }
 
 /* ---------- ID-uri ---------- */
-const ID_TO_NAME: Record<string, ZoneName> = {
+export const ID_TO_NAME: Record<string, ZoneName> = {
   main_stage: 'Main Stage',
   techno_tent: 'Techno Tent',
   chill_garden: 'Chill Garden',
@@ -70,8 +71,8 @@ function mapZone(z: Zone): FestivalZone | null {
   const occupancy = Math.round(Math.min(100, Math.max(0, z.capacity_percent ?? 0)));
   const wait = z.wait_time_minutes ?? 0;
   const note = [
-    z.status === 'closed' ? 'Zonă închisă momentan.' : '',
-    z.status !== 'closed' && wait > 0 ? `Așteptare ~${wait} min.` : '',
+    z.status === 'closed' ? tr('zone.closed') : '',
+    z.status !== 'closed' && wait > 0 ? tr('zone.wait', { min: wait }) : '',
     base.note,
   ]
     .filter(Boolean)
@@ -100,7 +101,7 @@ function mapArtist(a: Artist): LineupSlot {
     genre: a.genre,
     startTime: shift(hm(a.start_time), delay),
     endTime: shift(hm(a.end_time), delay),
-    day: 'Sâmbătă',
+    day: tr('day.saturday'),
     status,
     delayMinutes: delay,
     isHeadliner: !!a.is_headliner,
@@ -116,14 +117,18 @@ export interface FetchStateOptions {
   token?: string;
 }
 
-export async function fetchState(opts: FetchStateOptions = {}): Promise<LiveState> {
+export async function fetchStateRaw(opts: FetchStateOptions = {}): Promise<StateResponse> {
   const admin = opts.audience === 'admin';
   const res = await fetch(`${API_BASE}${admin ? '/api/admin/state' : '/api/state'}`, {
     headers: admin && opts.token ? { Authorization: `Bearer ${opts.token}` } : undefined,
     signal: AbortSignal.timeout(4000),
   });
   if (!res.ok) throw new Error(`state ${res.status}`);
-  const d = (await res.json()) as StateResponse;
+  return (await res.json()) as StateResponse;
+}
+
+/** Forma veche (mock-based) a stării, folosită de legacy și de harta oficială. */
+export function toLiveState(d: StateResponse): LiveState {
   return {
     zones: (d.zones ?? []).map(mapZone).filter((z): z is FestivalZone => z !== null),
     lineup: (d.lineup ?? []).map(mapArtist),
@@ -137,6 +142,10 @@ export async function fetchState(opts: FetchStateOptions = {}): Promise<LiveStat
         zone: toZone(i.affected_zone_id),
       })),
   };
+}
+
+export async function fetchState(opts: FetchStateOptions = {}): Promise<LiveState> {
+  return toLiveState(await fetchStateRaw(opts));
 }
 
 export async function sendChat(message: string, location: ZoneName): Promise<ChatResponsePayload> {

@@ -1,0 +1,381 @@
+/* Replay-ul simulării (tab-ul Simulare). Doar transform/opacity pentru animații; fără animații la reduced motion. */
+
+.sim-tab {
+  align-self: start;
+  min-height: 0;
+}
+
+.sim-tab > * + * {
+  margin-top: 16px;
+}
+
+.sim-replay {
+  flex: none;
+}
+
+.sim-replay .ad-panel__head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sim-replay__badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--ps-mid, #b7791f);
+  color: var(--ps-mid-ink, #7a4b00);
+  background: var(--ps-mid-tint, #fff4dc);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.sim-replay__maps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.sim-replay__map {
+  margin: 0;
+  min-width: 0;
+}
+
+.sim-replay__map .ps-vheat {
+  width: min(100%, 460px);
+  margin: 0 auto;
+}
+
+.sim-replay__maptitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.sim-replay__clock {
+  font-variant-numeric: tabular-nums;
+  color: var(--ps-text-muted);
+  font-size: 13px;
+}
+
+.sim-replay__counters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.sim-replay__counter {
+  padding: 10px 12px;
+  border: 1px solid var(--ps-border);
+  border-radius: 10px;
+}
+
+.sim-replay__counter-label {
+  font-size: 13px;
+  color: var(--ps-text-muted);
+}
+
+.sim-replay__counter-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.sim-replay__counter-row small {
+  display: block;
+  font-size: 12px;
+  color: var(--ps-text-faint);
+}
+
+.sim-replay__counter-row strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-replay__delta strong {
+  color: var(--ps-accent-text, inherit);
+}
+
+.sim-replay__check {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ps-text-faint);
+}
+
+.sim-replay__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.sim-replay__play {
+  min-width: 96px;
+  min-height: 44px;
+}
+
+.sim-replay__speed {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.sim-replay__speed .ad-btn {
+  min-height: 44px;
+  min-width: 52px;
+}
+
+.sim-replay__now {
+  margin: 0 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+
+.sim-replay__track {
+  margin-top: 10px;
+}
+
+.sim-replay__range {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--ps-accent);
+}
+
+.sim-replay__marks {
+  position: relative;
+  height: 12px;
+  margin: 0 10px;
+}
+
+.sim-replay__mark {
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--ps-high, #c0392b);
+  cursor: pointer;
+}
+
+.sim-replay__mark:focus-visible {
+  outline: 2px solid var(--ps-focus);
+  outline-offset: 2px;
+}
+
+.sim-replay__detail {
+  margin-top: 14px;
+}
+
+.sim-replay__decisions {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.sim-replay__table {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1100px) {
+  .sim-replay__maps,
+  .sim-replay__counters {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-replay *,
+  .sim-replay *::before,
+  .sim-replay *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Slidere de parametri (penetrare, respectare, stimul Explorer). */
+.sim-params {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--ps-border, #d8d2c4);
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.sim-params__legend {
+  font-weight: 700;
+  padding: 0 6px;
+}
+
+.sim-params__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.sim-params__name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.sim-params__tag {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--ps-mid, #b7791f);
+  color: var(--ps-mid-ink, #7a4b00);
+  background: var(--ps-mid-tint, #fff4dc);
+  margin-left: 6px;
+}
+
+.sim-params__value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.sim-params__range {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--ps-accent, #2b6cb0);
+}
+
+.sim-params__range:focus-visible {
+  outline: 3px solid var(--ps-focus, #2b6cb0);
+  outline-offset: 2px;
+}
+
+.sim-params__range:disabled {
+  opacity: 0.5;
+}
+
+.sim-params__hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ps-text-muted);
+}
+
+.sim-params__echo {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Diagrama „efect vs penetrare” (SVG propriu). */
+.sim-pen {
+  flex: none;
+  margin-top: 16px;
+}
+
+.sim-pen .ad-panel__head {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sim-pen__loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ps-text-muted);
+}
+
+.sim-pen__spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: sim-pen-spin 0.9s linear infinite;
+}
+
+@keyframes sim-pen-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sim-pen__svg {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.sim-pen__ptitle {
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--ps-text, #1a1a1a);
+}
+
+.sim-pen__tick {
+  font-size: 12px;
+  fill: var(--ps-text-muted, #5b5b5b);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-pen__val {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--ps-text, #1a1a1a);
+  font-variant-numeric: tabular-nums;
+}
+
+.sim-pen__grid {
+  stroke: var(--ps-border, #d8d2c4);
+  stroke-width: 1;
+}
+
+.sim-pen__zero {
+  stroke: var(--ps-text-muted, #5b5b5b);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.sim-pen__line {
+  stroke: var(--ps-accent, #2b6cb0);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.sim-pen__dot {
+  fill: var(--ps-accent, #2b6cb0);
+  stroke: var(--ps-bg, #ffffff);
+  stroke-width: 2;
+}
+
+.sim-pen__note {
+  font-size: 13px;
+  line-height: 1.5;
+  margin-top: 12px;
+}
+
+.sim-pen__note p {
+  margin: 6px 0;
+}
+
+.sim-pen__assumptions {
+  margin: 0;
+  padding-left: 18px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-pen__spinner {
+    animation: none;
+    border-right-color: currentColor;
+  }
+}

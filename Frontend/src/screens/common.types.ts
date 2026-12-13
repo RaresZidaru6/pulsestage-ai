@@ -36,10 +36,15 @@ export interface ZoneSnapshot {
   /** Nivel calculat de container (reguli deterministe); view-ul doar il afiseaza. */
   level: OccupancyLevel
   nowPct: number
-  /** Interval de incredere pentru `nowPct`. */
-  low: number
-  high: number
+  /** Interval de incredere pentru `nowPct`; lipsa lui se afiseaza ca „–”. */
+  low?: number
+  high?: number
+  /** Pragul critic al zonei, in procente. */
+  criticalPct?: number
   waitMin: number
+  /** Interval pentru `waitMin`; lipsa lui se afiseaza ca „–”. */
+  waitLow?: number
+  waitHigh?: number
   /** Timp de mers din zona curenta (din graful zonelor), daca e cunoscut. */
   walkMin?: number
   /** Ultimele valori de ocupare (pentru sparkline). */
@@ -61,6 +66,17 @@ export interface AlertItem {
   zoneId?: string
   /** Vechimea alertei, in secunde. */
   ageSec: number
+}
+
+/** Insigna Explorer, gata de afișat (nivel, progres, nume din dicționar). */
+export interface ExplorerBadgeView {
+  choices: number
+  /** 0 = fără insignă, 1–3 = nivelurile. */
+  level: 0 | 1 | 2 | 3
+  levelName: string | null
+  /** Alegerile necesare pentru nivelul următor; null la nivelul maxim. */
+  nextAt: number | null
+  nextName: string | null
 }
 
 export interface ZoneOption {

@@ -1,9 +1,10 @@
 import { AnimatePresence, m } from 'motion/react'
-import { HeartPulse, Music2, Utensils, Wine, DoorOpen } from 'lucide-react'
+import { DoorOpen, HeartPulse, Music2, Users, Utensils, Wine } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { VECTOR_GROUNDS, VECTOR_LINKS, VECTOR_MAP_SIZE, linkPath, routeEnds, routePath } from '../../data/vectorMap'
 import { cx } from '../../ui/cx'
 import { useTransitions } from '../../ui/motion'
+import { useT } from '../../i18n'
 import type { ZoneType } from '../../screens/common.types'
 import { LEVEL_LABEL } from '../../screens/format'
 import { VIEWBOX, shapeFor, type VectorMapZone } from './shared'
@@ -16,6 +17,8 @@ export interface VectorMapProps {
   selectedId?: string | null
   /** Zona în care se află utilizatorul (marcaj „Ești aici”). */
   userZoneId?: string | null
+  /** Punctul de întâlnire al grupului: pin separat, deasupra zonei. */
+  meetingZoneId?: string | null
   /** Stratul „Aglomerație”: colorează zonele după nivel (tranziție prin opacity). */
   showCrowd?: boolean
   /** Rută: lista de `zone.id` în ordinea parcurgerii; se desenează animat. */
@@ -38,8 +41,9 @@ const ICONS: Record<ZoneType, ReactNode> = {
  * Harta vectorială (SVG pur + pin-uri HTML de 44 px). Animă doar `transform`/`opacity` și `pathLength`:
  * pin-urile intră cu scale, stratul de aglomerație face crossfade, ruta se desenează de la start la sosire.
  */
-export function VectorMap({ zones, selectedId = null, userZoneId = null, showCrowd = true, routeIds = [], onSelect, ariaLabel = 'Harta festivalului', className }: VectorMapProps) {
+export function VectorMap({ zones, selectedId = null, userZoneId = null, meetingZoneId = null, showCrowd = true, routeIds = [], onSelect, ariaLabel, className }: VectorMapProps) {
   const t = useTransitions()
+  const { t: tr } = useT()
   const route = routePath(routeIds)
   const ends = routeEnds(routeIds)
   const drawn = zones.map((zone) => ({ zone, shape: shapeFor(zone) })).filter((z) => z.shape !== null)
@@ -48,7 +52,7 @@ export function VectorMap({ zones, selectedId = null, userZoneId = null, showCro
 
   return (
     <div className={cx('ps-vmap', className)}>
-      <svg viewBox={VIEWBOX} className="ps-vmap__svg" role="group" aria-label={ariaLabel} onClick={() => onSelect?.(null)}>
+      <svg viewBox={VIEWBOX} className="ps-vmap__svg" role="group" aria-label={ariaLabel ?? tr("map.mapAria")} onClick={() => onSelect?.(null)}>
         <path d={VECTOR_GROUNDS.outline} className="ps-vmap__ground" />
         <g className="ps-vmap__links" aria-hidden="true">
           {VECTOR_LINKS.map(([a, b]) => (
@@ -118,7 +122,8 @@ export function VectorMap({ zones, selectedId = null, userZoneId = null, showCro
           if (!shape) return null
           const selected = zone.id === selectedId
           const here = zone.id === userZoneId
-          const label = `${zone.name}, ${LEVEL_LABEL[zone.level]}${zone.pct !== undefined ? `, ${Math.round(zone.pct)}%` : ''}${here ? ', aici ești tu' : ''}${zone.alert ? `, alertă ${zone.alert === 'critical' ? 'urgentă' : 'activă'}` : ''}`
+          const meeting = zone.id === meetingZoneId
+          const label = `${zone.name}, ${LEVEL_LABEL[zone.level]}${zone.pct !== undefined ? `, ${Math.round(zone.pct)}%` : ''}${here ? tr('vmap.hereAria') : ''}${meeting ? tr('vmap.meetingAria') : ''}${zone.alert ? tr(zone.alert === 'critical' ? 'vmap.alertCritical' : 'vmap.alertActive') : ''}`
           return (
             <div
               key={zone.id}
@@ -143,9 +148,15 @@ export function VectorMap({ zones, selectedId = null, userZoneId = null, showCro
                     {zone.name}
                     {zone.pct !== undefined && <span className="ps-num"> {Math.round(zone.pct)}%</span>}
                   </span>
-                  {here && <span className="ps-vmap__here">Aici ești</span>}
+                  {here && <span className="ps-vmap__here">{tr('vmap.hereTag')}</span>}
                 </span>
               </m.button>
+              {meeting && (
+                <span className="ps-vmap__meet" aria-hidden="true">
+                  <Users size={14} aria-hidden="true" />
+                  {tr('group.meetingPin')}
+                </span>
+              )}
             </div>
           )
         })}

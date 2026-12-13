@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, Column, DateTime
+from sqlalchemy import JSON, Column, DateTime, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -130,14 +130,55 @@ class Event(SQLModel, table=True):
     at: str | None = None
 
 
+class PushSubscription(SQLModel, table=True):
+    """Abonament Web Push ANONIM: doar endpoint-ul și cheile lui; fără client_id sau alt identificator personal."""
+    __tablename__ = "push_subscriptions"
+    endpoint: str = Field(primary_key=True, max_length=2048)
+    p256dh: str
+    auth: str
+    updated_at: datetime | None = Field(default=None, sa_column=Column(DateTime, index=True))
+
+
 class Meta(SQLModel, table=True):
     __tablename__ = "meta"
     key: str = Field(primary_key=True)
     value: str | None = None
 
 
+class Group(SQLModel, table=True):
+    """Grup cu cod (expiră după 12 h). Fără nume și fără date personale."""
+    __tablename__ = "groups"
+    code: str = Field(primary_key=True)
+    created_at: datetime | None = Field(default=None, sa_column=Column(DateTime))
+    expires_at: datetime | None = Field(default=None, sa_column=Column(DateTime, index=True))
+
+
+class GroupMember(SQLModel, table=True):
+    """Membru anonim (`client_id`) cu zona aleasă manual; șters odată cu grupul."""
+    __tablename__ = "group_members"
+    __table_args__ = (UniqueConstraint("group_code", "client_id", name="uq_group_member"),)
+    id: int | None = Field(default=None, primary_key=True)
+    group_code: str = Field(foreign_key="groups.code", index=True)
+    client_id: str
+    zone_id: str
+    joined_at: datetime | None = Field(default=None, sa_column=Column(DateTime))
+
+
+class QueueTicket(SQLModel, table=True):
+    """Bon la coada virtuală. `token` este secret și nu apare în evenimente publice."""
+    __tablename__ = "queue_tickets"
+    __table_args__ = (UniqueConstraint("zone_id", "number", name="uq_queue_zone_number"),)
+    token: str = Field(primary_key=True)
+    zone_id: str = Field(foreign_key="zones.id", index=True)
+    number: int
+    status: str = "waiting"  # waiting | called
+    created_at: datetime | None = Field(default=None, sa_column=Column(DateTime, index=True))
+    called_at: datetime | None = Field(default=None, sa_column=Column(DateTime))
+
+
 # Ordine de ștergere (copiii înaintea părinților)
 ALL_TABLES = [
+    QueueTicket, GroupMember, Group,
     ZoneSnapshot, ForecastLog, Event, HelpRequest, Decision, Recommendation,
-    Plan, Incident, Artist, Zone, Meta,
+    Plan, Incident, Artist, Zone, PushSubscription, Meta,
 ]

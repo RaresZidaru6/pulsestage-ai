@@ -41,6 +41,8 @@ def ops_overview(store: StateStore) -> dict[str, Any]:
              "status": f"{len(plans)} planuri" + ("" if len(plans) >= C.MIN_GROUP else f" (sub pragul de {C.MIN_GROUP}, nefolosite)")},
             {"id": "staff_counts", "label": "Contoare staff", "kind": "real",
              "status": f"{len(staff)} zone cu contor" if staff else "fără contoare"},
+            *[{"id": s["id"], "label": s["label"], "kind": "ble_sim", "simulated": True, "status": s["status"]}
+              for s in fc.get("sources", [])],
         ],
     }
 

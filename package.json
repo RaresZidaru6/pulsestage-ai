@@ -1,0 +1,10 @@
+{
+  "name": "pulsestage-ai",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pornire și verificare pentru PulseStage AI (backend în backend/, aplicație în Frontend/).",
+  "scripts": {
+    "demo": "node scripts/demo.mjs",
+    "check": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-all.ps1"
+  }
+}

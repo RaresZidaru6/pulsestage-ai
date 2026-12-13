@@ -103,6 +103,23 @@ export interface ZoneForecast {
   trend?: number[]
   updated_at?: string
   forecast: ForecastPoint[]
+  /** Interval pentru `now_pct` (aceeași lărgire ca la prognoză). Lipsă → „–” în UI. */
+  now_low?: number | null
+  now_high?: number | null
+  /** Pragul critic al zonei, în procente. */
+  critical_pct?: number | null
+  /** Interval pentru `wait_time_minutes`; `null` dacă zona nu are așteptare. */
+  wait_low?: number | null
+  wait_high?: number | null
+}
+
+/** Sursă de date raportată de `/api/forecast` (ex. senzorii simulați BLE). */
+export interface ForecastSource {
+  id: string
+  kind: string
+  simulated?: boolean
+  status?: string
+  [key: string]: unknown
 }
 
 export type RecommendationType = 'redirect' | 'staff' | 'open_gate' | 'open_counter' | 'playbook' | 'schedule'
@@ -177,6 +194,7 @@ export const STREAM_EVENT_TYPES = [
   'decision.made',
   'clock.tick',
   'help.created',
+  'queue.called',
 ] as const
 export type StreamEventType = (typeof STREAM_EVENT_TYPES)[number]
 
@@ -210,4 +228,185 @@ export interface ChatResponse {
   highlight_zone?: string | null
   cards?: ChatCardResponse[]
   alert_level?: string
+}
+
+/* ---------- Prognoza, alocare, ruta, ajutor, plan, chat (cereri si raspunsuri) ---------- */
+
+/** GET /api/forecast: prognoza pe zone, cu ceasul festivalului (simulat). */
+export interface ForecastOut {
+  /** Ceasul festivalului, „20:15”. */
+  clock: string
+  clock_min: number
+  generated_at: string
+  horizons: number[]
+  zones: ZoneForecast[]
+  calibration?: {
+    n: number
+    window: number
+    bias_limit_pp: number
+    mae?: number | null
+    mae_corrected?: number | null
+  }
+  /** Surse suplimentare (implicit listă goală). */
+  sources?: ForecastSource[]
+}
+
+/** Nevoia pentru alocarea pe capacitate (`AllocateRequest.need`). */
+export type AllocationNeed = 'food' | 'bar' | 'drink' | 'stage' | 'toilets' | 'quiet'
+
+export interface AllocateRequest {
+  need: AllocationNeed
+  from_zone?: string | null
+  client_id?: string | null
+}
+
+export interface AllocationAlternative {
+  zone_id: string
+  name?: string | null
+  score: number
+  est_pct: number
+  walk_minutes: number
+  level: string
+}
+
+/** POST /api/allocate: zona aleasă pe capacitate, cu alternative. */
+export interface AllocationOut {
+  zone_id: string
+  name?: string | null
+  map_label?: string | null
+  need: string
+  wait_time_minutes?: number | null
+  walk_minutes: number
+  est_pct_15: number
+  level_15: string
+  score: number
+  all_critical: boolean
+  limited_data: boolean
+  route?: string[] | null
+  excluded?: string[]
+  alternatives?: AllocationAlternative[]
+  window_allocations: number
+  computed_at: string
+  people_per_request: number
+}
+
+/** GET /api/route?from=&to=: ruta publică (fără coridorul de urgență). */
+export interface RouteOut {
+  from_zone: string
+  to_zone: string
+  path: string[]
+  names: string[]
+  distance_m: number
+  minutes: number
+  avoids_emergency_corridor: boolean
+}
+
+/** POST /api/plans: planul anonim (trimis doar cu acordul utilizatorului). */
+export interface PlanIn {
+  client_id: string
+  slot_ids: string[]
+  zone_id?: string | null
+}
+
+/** POST /api/help: cerere discretă de ajutor (privată pe server). `zone_id` lipsește dacă zona nu e partajată. */
+export interface HelpRequestBody {
+  zone_id?: string
+  kind: 'medical' | 'security' | 'other'
+  note?: string | null
+}
+
+export interface HelpOut {
+  ok?: boolean
+  request_id: string
+  zone_id?: string | null
+  zone?: string | null
+  eta_minutes?: number | null
+  /** Intervalul ETA; `null` fără estimare. */
+  eta_low?: number | null
+  eta_high?: number | null
+  message: string
+}
+
+/** POST /api/chat: cerere. */
+export interface ChatRequest {
+  message: string
+  user_location: string
+  /** Limba interfeței; backend-ul o ignoră dacă nu o cunoaște. */
+  lang?: 'ro' | 'en'
+}
+
+/* ---------- Grup de întâlnire (`/api/groups*`) ---------- */
+/** POST /api/groups: 201. Codul nu conține caractere ambigue (0, O, 1, I, L). */
+export interface GroupCreatedOut {
+  code: string
+  created_at: string
+  expires_at: string
+  max_members: number
+}
+
+/** POST /api/groups/{code}/members: cerere. `client_id` e anonim, generat local. */
+export interface GroupMemberIn {
+  client_id: string
+  zone_id: string
+}
+
+export interface GroupZoneMembers {
+  zone_id: string
+  members: number
+}
+
+export interface GroupMeetingPoint {
+  zone_id: string
+  name: string
+  /** Suma minutelor de mers ale membrilor până în zonă. */
+  total_minutes: number
+}
+
+/** GET /api/groups/{code} (și răspunsul la adăugarea unui membru). Fără identificatori de client. */
+export interface GroupOut {
+  code: string
+  expires_at: string
+  member_count: number
+  max_members: number
+  zones: GroupZoneMembers[]
+  meeting_point: GroupMeetingPoint | null
+}
+
+/* ---------- Coadă virtuală (`/api/queue*`, `/api/staff/queue*`) ---------- */
+export interface QueueEta {
+  low_min: number
+  high_min: number
+}
+
+/** POST /api/queue/{zone_id}/tickets: 201. `token` e secret, păstrat doar local. */
+export interface QueueTicketOut {
+  number: number
+  token: string
+  zone_id: string
+  status: 'waiting' | 'called'
+  position: number
+  eta_min: QueueEta
+}
+
+/** GET /api/queue/tickets/{token}. */
+export interface QueueTicketStatusOut {
+  number: number
+  zone_id: string
+  status: 'waiting' | 'called'
+  position: number
+  eta_min: QueueEta
+  updated_at: string
+}
+
+/** POST /api/staff/queue/{zone_id}/advance. */
+export interface QueueAdvanceOut {
+  zone_id: string
+  called_number: number | null
+  waiting: number
+}
+
+/** Payload-ul evenimentului `queue.called`: fără token. */
+export interface QueueCalledData {
+  zone_id: string
+  number: number
 }

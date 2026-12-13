@@ -1,0 +1,140 @@
+/* Ecranul de prezentare (proiector 1920×1080 sau laptop 1440×900). Fără animații; text mare, contrast ridicat. */
+
+.present {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 24px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--ps-bg);
+  color: var(--ps-text);
+  font-family: var(--ps-font-display, inherit);
+}
+
+.present__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.present__brand {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.present__name {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.present__role,
+.present__conn {
+  font-size: 18px;
+  color: var(--ps-text-muted);
+}
+
+.present__grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(360px, 1fr);
+  grid-template-rows: auto auto;
+  gap: 20px;
+}
+
+.present__join,
+.present__zones,
+.present__decision {
+  background: var(--ps-surface);
+  border: 1px solid var(--ps-border);
+  border-radius: 16px;
+  padding: 20px 24px;
+  min-width: 0;
+}
+
+.present__join {
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.present__join h2,
+.present__zones h2,
+.present__decision h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  align-self: stretch;
+  text-align: left;
+}
+
+.present__url {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.present__hint,
+.present__age,
+.present__empty,
+.present__decision-meta {
+  margin: 0;
+  font-size: 17px;
+  color: var(--ps-text-muted);
+}
+
+.present__zonelist {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.present__zone {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 16px;
+  align-items: baseline;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border-left: 6px solid var(--ps-free, #2e7d32);
+  font-size: 20px;
+}
+
+.present__zone--moderate {
+  border-left-color: var(--ps-mid, #b7791f);
+}
+
+.present__zone--high {
+  border-left-color: var(--ps-high, #c0392b);
+}
+
+.present__zone-pct {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 24px;
+}
+
+.present__zone-level {
+  font-size: 16px;
+  color: var(--ps-text-muted);
+}
+
+.present__decision-title {
+  margin: 12px 0 6px;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.present__decision-applied {
+  margin: 8px 0 0;
+  font-size: 17px;
+}

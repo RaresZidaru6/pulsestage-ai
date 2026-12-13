@@ -49,11 +49,13 @@ class Settings(BaseSettings):
     admin_pin: str = ""  # gol = mod demo deschis (fără autentificare)
     admin_token_secret: str = ""  # gol = generat o dată și salvat în backend/var/secret.key
     admin_token_ttl_hours: int = 12
-    storage: Literal["memory", "sqlite"] = "memory"
+    storage: Literal["memory", "sqlite"] = "sqlite"  # memory = fallback (feature flag)
+    pulsestage_db: str = ""  # gol = backend/var/pulsestage.db (sau PULSESTAGE_DB)
     cors_origins: str = ""  # listă separată prin virgulă; gol = localhost + LAN; "*" = oricare
     retention_hours: int = 24
     llm_timeout_seconds: float = 12.0
     rate_limit_enabled: bool = True
+    push_enabled: bool = False  # Web Push (VAPID) pentru anunțuri publice aprobate; implicit oprit
 
     @model_validator(mode="after")
     def _stable_secret(self) -> "Settings":
